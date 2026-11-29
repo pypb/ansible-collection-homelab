@@ -21,6 +21,10 @@
 - name: Manage packages
   ansible.builtin.include_tasks: packages.yml
 
+- name: Install the NVIDIA driver and Container Toolkit
+  ansible.builtin.include_tasks: nvidia.yml
+  when: ubuntu_k3s_node_nvidia | bool
+
 - name: Configure the kernel and units
   ansible.builtin.include_tasks: system.yml
 

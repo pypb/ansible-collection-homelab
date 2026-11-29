@@ -75,6 +75,29 @@ ubuntu_k3s_node_cilium_modules:
   - xt_socket
   - xt_TPROXY
 
+# Install the NVIDIA driver and the NVIDIA Container Toolkit, for nodes with a GPU.
+# k3s finds nvidia-container-runtime when it starts, and adds an nvidia runtime to
+# its containerd. False changes nothing that is already installed.
+ubuntu_k3s_node_nvidia: false
+
+# Branch of Ubuntu's server driver, and the kernel flavour of its prebuilt modules.
+# Set the flavour to, for example, generic-hwe-24.04 on the HWE kernel.
+ubuntu_k3s_node_nvidia_driver_version: "580"
+ubuntu_k3s_node_nvidia_kernel_flavour: generic
+
+# Driver packages: prebuilt, signed kernel modules without DKMS. Empty installs no
+# driver, for hosts that get it elsewhere.
+ubuntu_k3s_node_nvidia_driver_packages:
+  - "linux-modules-nvidia-{{ ubuntu_k3s_node_nvidia_driver_version }}-server-{{ ubuntu_k3s_node_nvidia_kernel_flavour }}"
+  - "nvidia-headless-no-dkms-{{ ubuntu_k3s_node_nvidia_driver_version }}-server"
+  - "nvidia-utils-{{ ubuntu_k3s_node_nvidia_driver_version }}-server"
+
+# Packages from NVIDIA's repository, and the repository with its signing key.
+ubuntu_k3s_node_nvidia_toolkit_packages:
+  - nvidia-container-toolkit
+ubuntu_k3s_node_nvidia_repo_url: https://nvidia.github.io/libnvidia-container/stable/deb/$(ARCH)
+ubuntu_k3s_node_nvidia_repo_key_url: https://nvidia.github.io/libnvidia-container/gpgkey
+
 # Directory for local persistent storage, created if missing.
 ubuntu_k3s_node_storage_dir: /srv/k8s-storage
 

@@ -8,6 +8,7 @@ that a node doesn't need, and sets up what k3s and its storage need around it:
 - Sets sysctl settings and blacklists unused kernel modules.
 - Optionally prepares the node for [Cilium](#cilium): its kernel modules and its
   rp_filter override.
+- Optionally installs the [NVIDIA driver and Container Toolkit](#nvidia-gpus).
 - Installs the NFS client, configures `/etc/nfsmount.conf`, and runs cachefilesd.
 - Writes a `resolv.conf` for k3s to give to pods.
 - Adds watchdogs that reboot the node when a mount, such as an iSCSI volume, is missing.
@@ -45,6 +46,13 @@ that doesn't have k3s yet, so k3s finds its configuration when it first starts.
 | `ubuntu_k3s_node_blacklisted_modules` | `btrfs` and the RAID modules | Kernel modules that may not be loaded |
 | `ubuntu_k3s_node_cilium` | `false` | Prepare the node for Cilium. See [Cilium](#cilium) |
 | `ubuntu_k3s_node_cilium_modules` | See `defaults/main.yml` | Kernel modules to load at boot for Cilium |
+| `ubuntu_k3s_node_nvidia` | `false` | Install the NVIDIA driver and Container Toolkit. See [NVIDIA GPUs](#nvidia-gpus) |
+| `ubuntu_k3s_node_nvidia_driver_version` | `"580"` | Branch of Ubuntu's server driver |
+| `ubuntu_k3s_node_nvidia_kernel_flavour` | `generic` | Kernel flavour of the prebuilt modules |
+| `ubuntu_k3s_node_nvidia_driver_packages` | Prebuilt modules, `nvidia-headless-no-dkms` and `nvidia-utils` | Driver packages. Empty installs no driver |
+| `ubuntu_k3s_node_nvidia_toolkit_packages` | `[nvidia-container-toolkit]` | Packages from NVIDIA's repository |
+| `ubuntu_k3s_node_nvidia_repo_url` | NVIDIA's stable repository | URI of the NVIDIA Container Toolkit repository |
+| `ubuntu_k3s_node_nvidia_repo_key_url` | NVIDIA's key | URL of the repository's signing key |
 | `ubuntu_k3s_node_storage_dir` | `/srv/k8s-storage` | Directory for local persistent storage |
 | `ubuntu_k3s_node_config_dir` | `/etc/k8s` | Directory for node configuration, such as `resolv.conf` |
 | `ubuntu_k3s_node_resolvers` | `[]` | Nameservers for `resolv.conf` in the configuration directory. Not written when empty |
@@ -182,6 +190,38 @@ fails if a Cilium module is also in `ubuntu_k3s_node_blacklisted_modules`.
 Setting it back to false removes both files. The settings already applied stay
 until the next reboot.
 
+## NVIDIA GPUs
+
+With `ubuntu_k3s_node_nvidia: true`, the role installs:
+
+- Ubuntu's server driver, `ubuntu_k3s_node_nvidia_driver_version`, as prebuilt,
+  signed kernel modules, without DKMS or a compiler. The modules follow the
+  `ubuntu_k3s_node_nvidia_kernel_flavour` kernel, `generic` by default, which
+  `linux-image-virtual` also runs. Set it to, for example, `generic-hwe-24.04` on
+  the HWE kernel. Set `ubuntu_k3s_node_nvidia_driver_packages: []` to leave the
+  driver alone.
+- The NVIDIA Container Toolkit, from NVIDIA's repository, which the role adds as
+  `/etc/apt/sources.list.d/nvidia-container-toolkit.sources`. It removes
+  `nvidia-container-toolkit.list` from NVIDIA's own instructions, since apt refuses
+  the same repository with two signing keys.
+
+The role doesn't configure containerd. When k3s starts and finds
+`nvidia-container-runtime`, it adds an `nvidia` runtime to its containerd
+configuration. Reboot the node after the first run, so that the driver loads and
+k3s restarts. Then check for the runtime:
+
+```shell
+nvidia-smi
+grep -A3 nvidia /var/lib/rancher/k3s/agent/etc/containerd/config.toml
+```
+
+Pods only get the GPU through that runtime. In the cluster, add a `RuntimeClass`
+with the handler `nvidia`, and the NVIDIA device plugin, which advertises the
+`nvidia.com/gpu` resource. Alternatively, start k3s with `default-runtime: nvidia`
+on the node.
+
+Setting it back to false changes nothing that's already installed.
+
 ## OCFS2
 
 The [`pypb.homelab.ocfs2`](../ocfs2/README.md) role sets up OCFS2, usually on
@@ -246,9 +286,9 @@ already loaded may still run once, at the next shutdown.
 - **Applied right away:** packages, units, sysctl settings, the cachefilesd service
   and the unit that stops the pods at shutdown.
 - **Applied at reboot:** the module blacklist, for which the initramfs is updated,
-  and the Cilium modules.
-- **Applied at the next k3s restart:** the PSA configuration and audit policy. The
-  role doesn't restart k3s.
+  the Cilium modules and the NVIDIA driver.
+- **Applied at the next k3s restart:** the PSA configuration and audit policy, and
+  the `nvidia` containerd runtime. The role doesn't restart k3s.
 - **Replaced files:** `/etc/sysctl.d/95-k8s.conf`, `/etc/modprobe.d/blacklist-unused-storage.conf`,
   `/etc/nfsmount.conf`, the `resolv.conf` and the server files are replaced in full.
 - **Rollback:** none. Purged packages have to be installed again by hand.

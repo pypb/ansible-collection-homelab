@@ -8,6 +8,9 @@ __ubuntu_k3s_node_install: >-
   {{ ubuntu_k3s_node_packages
      + (['cachefilesd'] if ubuntu_k3s_node_cachefilesd | bool else []) }}
 
+__ubuntu_k3s_node_nvidia_install: >-
+  {{ ubuntu_k3s_node_nvidia_driver_packages + ubuntu_k3s_node_nvidia_toolkit_packages }}
+
 __ubuntu_k3s_node_purge: >-
   {{ ubuntu_k3s_node_conflicting_packages + ubuntu_k3s_node_unneeded_packages }}
 
