@@ -1,0 +1,25 @@
+---
+# The list file NVIDIA's instructions write. Its Signed-By differs from the
+# repository below, and apt refuses a repository with two.
+- name: Remove the NVIDIA Container Toolkit list file from NVIDIA's instructions
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/nvidia-container-toolkit.list
+    state: absent
+
+- name: Add the NVIDIA Container Toolkit repository
+  ansible.builtin.deb822_repository:
+    name: nvidia-container-toolkit
+    types: [deb]
+    uris: "{{ ubuntu_k3s_node_nvidia_repo_url }}"
+    suites: [/]
+    signed_by: "{{ ubuntu_k3s_node_nvidia_repo_key_url }}"
+  register: __ubuntu_k3s_node_nvidia_repo
+
+# In check mode a new repository isn't written, so its packages can't be found.
+- name: Install the NVIDIA driver and Container Toolkit
+  ansible.builtin.apt:
+    name: "{{ __ubuntu_k3s_node_nvidia_install }}"
+    state: present
+    update_cache: true
+    cache_valid_time: "{{ 0 if __ubuntu_k3s_node_nvidia_repo is changed else 3600 }}"
+  when: not (ansible_check_mode and __ubuntu_k3s_node_nvidia_repo is changed)

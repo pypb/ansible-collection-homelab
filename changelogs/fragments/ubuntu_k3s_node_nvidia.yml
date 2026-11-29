@@ -1,0 +1,7 @@
+---
+minor_changes:
+  - ubuntu_k3s_node - with ``ubuntu_k3s_node_nvidia`` set, install Ubuntu's NVIDIA
+    server driver as prebuilt kernel modules, without DKMS, and the NVIDIA Container
+    Toolkit from NVIDIA's repository, which k3s picks up as an ``nvidia`` containerd
+    runtime when it next starts. An empty ``ubuntu_k3s_node_nvidia_driver_packages``
+    installs only the toolkit.

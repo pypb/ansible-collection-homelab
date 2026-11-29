@@ -5,6 +5,7 @@ argument_specs:
     description:
       - Purges packages that conflict with k3s or that a node doesn't need, and masks units.
       - Sets sysctl settings and blacklists kernel modules, and optionally prepares the node for Cilium.
+      - Optionally installs the NVIDIA driver and the NVIDIA Container Toolkit for a GPU.
       - Sets up NFS, cachefilesd, a resolv.conf for k3s and watchdogs that reboot the node when a mount is missing.
       - Stops the k3s pods at shutdown, before the file systems unmount.
       - On servers, writes the Pod Security Admission configuration and audit policy that k3s reads.
@@ -96,6 +97,44 @@ argument_specs:
         description:
           - Kernel modules to load at boot for Cilium. Add C(wireguard) for WireGuard encryption.
           - Must not overlap C(ubuntu_k3s_node_blacklisted_modules).
+      ubuntu_k3s_node_nvidia:
+        type: bool
+        default: false
+        description:
+          - Install the NVIDIA driver and the NVIDIA Container Toolkit, for nodes with a GPU.
+          - k3s adds an C(nvidia) runtime to its containerd when it finds C(nvidia-container-runtime) at its next start.
+          - The driver loads at the next reboot. False changes nothing that is already installed.
+      ubuntu_k3s_node_nvidia_driver_version:
+        type: str
+        default: "580"
+        description: Branch of Ubuntu's server driver, as in C(nvidia-utils-580-server).
+      ubuntu_k3s_node_nvidia_kernel_flavour:
+        type: str
+        default: generic
+        description: Kernel flavour of the prebuilt modules, such as C(generic-hwe-24.04) on the HWE kernel.
+      ubuntu_k3s_node_nvidia_driver_packages:
+        type: list
+        elements: str
+        default:
+          - linux-modules-nvidia-<version>-server-<flavour>
+          - nvidia-headless-no-dkms-<version>-server
+          - nvidia-utils-<version>-server
+        description:
+          - Driver packages, with prebuilt, signed kernel modules and without DKMS.
+          - Empty installs no driver, for hosts that get it elsewhere.
+      ubuntu_k3s_node_nvidia_toolkit_packages:
+        type: list
+        elements: str
+        default: [nvidia-container-toolkit]
+        description: Packages to install from NVIDIA's repository.
+      ubuntu_k3s_node_nvidia_repo_url:
+        type: str
+        default: https://nvidia.github.io/libnvidia-container/stable/deb/$(ARCH)
+        description: URI of the NVIDIA Container Toolkit's flat apt repository.
+      ubuntu_k3s_node_nvidia_repo_key_url:
+        type: str
+        default: https://nvidia.github.io/libnvidia-container/gpgkey
+        description: URL of the key the repository is signed with.
       ubuntu_k3s_node_storage_dir:
         type: path
         default: /srv/k8s-storage

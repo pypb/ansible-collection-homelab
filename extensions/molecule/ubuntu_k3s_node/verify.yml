@@ -13,6 +13,16 @@
           - "'motd-news-config' not in ansible_facts['packages']"
           - "'ocfs2-tools' in ansible_facts['packages']"
           - "'open-iscsi' in ansible_facts['packages']"
+          - "'nvidia-container-toolkit' in ansible_facts['packages']"
+
+    - name: Read the NVIDIA Container Toolkit's runtime
+      ansible.builtin.stat:
+        path: /usr/bin/nvidia-container-runtime
+      register: __molecule_nvidia_runtime
+
+    - name: Check the runtime k3s looks for is installed
+      ansible.builtin.assert:
+        that: __molecule_nvidia_runtime['stat']['exists']
 
     - name: Read unit states
       ansible.builtin.command:

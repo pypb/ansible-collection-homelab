@@ -14,6 +14,9 @@
       - molecule-missing.service
     ubuntu_k3s_node_mount_watchdog_paths:
       - /mnt/watched
+    # Only the toolkit: the driver's kernel modules mean nothing in a container.
+    ubuntu_k3s_node_nvidia: true
+    ubuntu_k3s_node_nvidia_driver_packages: []
     ubuntu_k3s_node_psa_exempt_namespaces:
       - kube-system
       - molecule-system
