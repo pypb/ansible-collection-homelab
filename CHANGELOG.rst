@@ -4,6 +4,76 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.3.0
+======
+
+Release Summary
+---------------
+
+New roles for k3s nodes and their storage, server baseline and hardening, networking, HAProxy, certificates, Traefik and RouterOS, the site, k3s_cluster, upgrade and routeros playbooks, and the RouterOS filters.
+
+Minor Changes
+-------------
+
+- The collection now depends on ansible.posix 2.0.0 or newer.
+- The collection now depends on community.crypto 3.1.1 or newer and community.general 9.0.0 or newer.
+- acme_certificates - new role that trusts private CAs, and requests certificates from an ACME server with the DNS-01 challenge and dynamic DNS updates. Certificates can be written to any path and installed in a Unifi Network controller keystore, and commands can run when they change.
+- chrony - new role that keeps the clock in sync with chrony and purges the other time daemons. It writes NTP servers, pools and other settings to chrony's drop-in directories, checked with chronyd -p, and turns the distribution's sources off while it has its own. A chrony.conf that doesn't read the drop-in directories is replaced by the distribution's.
+- docker_traefik - containers of the project's services that aren't in the Compose file any more are removed.
+- docker_traefik - log files in the logs volume are rotated by the host's logrotate, and Traefik gets USR1 to reopen them. Set docker_traefik_logrotate to false to leave this out, and change the directives with docker_traefik_logrotate_options.
+- docker_traefik - new role that runs Traefik with Docker Compose. It writes the static configuration, restarting Traefik when it changes, and files of dynamic configuration, which Traefik reloads by itself, removing files that aren't listed. Secret environment variables go to a .env that only root can read.
+- fail2ban - new role that installs fail2ban and writes its settings, jails and action settings to .local files, checked with fail2ban-client --test before reloading. By default the sshd jail reads the journal and bans through nftables.
+- haproxy - add haproxy_files, files in /etc/haproxy that sections refer to, such as a ca-file of client certificates. They're written before the configuration is checked, and a change to one alone is checked before HAProxy reloads.
+- haproxy - new role that installs HAProxy and writes its global and defaults sections, frontends, backends and listen sections. The configuration is checked with haproxy -c before it's written, and HAProxy reloads after a change.
+- haproxy_geoip - new role that writes lists of countries' IP prefixes, for src -f in HAProxy ACLs, from DB-IP's IP to Country Lite. A systemd timer downloads each new month, keeps a country's last good prefixes when a download fails or looks broken, and reloads HAProxy when a list changes. A new host can start from seeds on the controller, and a country without one is downloaded while the role runs. It only writes the lists when haproxy_geoip_enabled is true; false, the default, removes them with the script and its timer, and fails while HAProxy's variables still refer to them.
+- iscsi_initiator - new role that sets up open-iscsi and logs in to targets now and at boot. It discovers only targets without a node record, applies the iscsid node settings to their records, optionally sets a disk timeout for chosen SCSI vendors, and runs or disables multipathd.
+- k3s_cluster - new playbook that sets up one k3s cluster - the ubuntu_k3s_node playbook, k3s with the xanmanning.k3s role, and restic_k8up_users on the first node - with a tag per step.
+- lego - new role for certificates from Let's Encrypt, or another ACME server, with lego and DNS-01, including wildcards. A systemd timer renews them and runs each certificate's hooks when it changes. New and changed certificates are issued while the role runs.
+- nftables - new role for a host firewall. It writes an inet filter table whose input chain drops what its rules don't accept, checks it with nft --check and loads it, leaving the tables of other tools alone.
+- ocfs2 - new role that sets up the OCFS2 cluster file system with the o2cb cluster stack. It installs the kernel module when a kernel lacks it, writes the cluster configuration, sets the sysctl settings that make a fenced node reboot, and mounts the file systems after the cluster stack.
+- restic_k8up_users - new role that gives the k8up backup Schedules of a cluster their own rest-server logins. A Schedule whose credential Secret is missing, or holds another username, gets a new password through restic_server_users and its Secret is written. Users with a prefix and no Schedule are reported.
+- routeros - new playbook that runs the routeros_config role on the routeros group, one device at a time.
+- routeros_config - new role that configures MikroTik RouterOS devices through the API, in numbered steps merged from every routeros_config_steps_* variable, so that any number of group and host files can add to the same step without replacing each other. The steps are checked before anything is applied, and operations on the same path in a step are joined into one api_modify call. Switch ports are described once, with their comment, PoE, bridge, PVID and tagged VLANs. It also manages SSH keys by fingerprint, saves /export on the controller before a change and an encrypted backup on the device after one.
+- routeros_config_plan, routeros_config_ports and routeros_ssh_fingerprint - new filters used by the routeros_config role.
+- server_baseline - new role for the basic configuration of a Debian or Ubuntu server. It installs and purges packages, optionally points Ubuntu at an archive mirror, sets the host's domain name in /etc/hosts and /etc/mailname, and can write a static, immutable resolv.conf. It sets sysctl settings, the time zone, the sudo password timeout, vim's mouse, /tmp as tmpfs and Ubuntu's motd-news, sets journald settings and can purge rsyslog and its log files, masks systemd units, sets login.defs and coredump settings and the modes of files, writes the message of the day and login banners, and sets the kernel consoles and the GRUB menu, or the consoles on a Raspberry Pi's kernel command line.
+- server_hardening - new role that hardens a Debian or Ubuntu server beyond server_baseline. It installs AppArmor, debsums and passwdqc, purges network services, auditing tools and crash reporting, purges wifi and bluetooth and turns the radios off on a Raspberry Pi, writes sysctl settings, blocks kernel modules, stops and masks services such as rpcbind, limits core dumps, closes idle login shells, sets how often debsums runs, and deletes given files.
+- site - HAProxy's country lists are set up in the services phase, before HAProxy, where site_haproxy_geoip is true.
+- site - Traefik is set up in the services phase, after Docker, where site_docker_traefik is true.
+- site - lego is set up in the services phase, before HAProxy, where site_lego is true.
+- site - new playbook that configures servers in phases, access, base, firewall, services, monitoring and backup, with a tag for each phase and each role. A role runs on a host only where its site_<role> variable is true. The roles and collections it uses from outside this collection are listed in requirements.yml.
+- swap - new role that sets up swap in compressed RAM with systemd-zram-generator, and optionally swap in a file on disk, encrypted with a new random key at every boot through crypttab and fstab. It turns off and deletes other swap files, removes fstab lines for zram devices, writes sysctl settings for swap, and turns each kind of swap off again when it's disabled.
+- ubuntu_k3s_node - new playbook that runs the ubuntu_k3s_node role, and before it the iscsi_initiator and ocfs2 roles when ubuntu_k3s_node_iscsi and ubuntu_k3s_node_ocfs2 are true, on one node at a time. It optionally reboots each node after stopping k3s and its pods and unmounting OCFS2, and waits for servers that already run k3s to be Ready before moving on.
+- ubuntu_k3s_node - new reboot entry point that stops k3s and its pods, unmounts the listed file systems, reboots and waits for servers to be Ready, and a wait entry point that only waits. The ubuntu_k3s_node playbook uses them.
+- ubuntu_k3s_node - new role that strips Ubuntu down to a minimal k3s node. It purges unneeded and conflicting packages, masks units, sets sysctl settings, blacklists kernel modules, and optionally loads Cilium's kernel modules and turns off rp_filter for its interfaces. It also sets up NFS, cachefilesd, a resolv.conf for k3s and mount watchdogs, stops the k3s pods at shutdown so that shared file systems such as OCFS2 unmount cleanly, and writes the Pod Security Admission configuration and audit policy on k3s servers. It doesn't install k3s, and can run before a k3s role such as xanmanning.k3s.
+- ubuntu_k3s_node - the role writes /etc/cachefilesd.conf with the limits in the new ubuntu_k3s_node_cachefilesd_limits, by default keeping 15-25% of the file system free rather than 3-10%, so that the cache doesn't push the node below kubelet's eviction threshold.
+- ubuntu_k3s_node - with ``ubuntu_k3s_node_nvidia`` set, install Ubuntu's NVIDIA server driver as prebuilt kernel modules, without DKMS, and the NVIDIA Container Toolkit from NVIDIA's repository, which k3s picks up as an ``nvidia`` containerd runtime when it next starts. An empty ``ubuntu_k3s_node_nvidia_driver_packages`` installs only the toolkit.
+- ubuntu_k3s_node - with ubuntu_k3s_node_cachefilesd, /etc/nfsmount.conf turns on the fsc option, so that NFS mounts, such as k8s NFS volumes, use cachefilesd. Mounts already made pick it up when they are mounted again.
+- unattended_upgrades - new role that installs upgrades automatically with unattended-upgrades. It turns the daily package list updates and upgrades on or off, and writes the report, reboot and cleanup settings, and any other apt settings, to one file that overrides the distribution's, checked with apt-config.
+- upgrade - new playbook that installs every pending upgrade on Debian and Ubuntu, one host at a time, and reboots the hosts that need it. k3s nodes leave the cluster cleanly before the reboot, and servers are Ready before the next host.
+- users - new role that manages local groups and accounts with their SSH keys, and deletes accounts and groups such as an image's default ones. It never deletes the account Ansible is logged in as, so a first run as an image's bootstrap account can create the account Ansible uses from then on.
+- wireguard - new role for a WireGuard interface with wg-quick. It generates the key pair on the host, keeping the private key out of the configuration, and sets up listed peers and a mesh of inventory hosts. Changes of peers are applied with a reload that keeps the other sessions. Optionally registers the host as a peer on OPNsense through its API, only updating it when it differs.
+
+Breaking Changes / Porting Guide
+--------------------------------
+
+- ubuntu_k3s_node playbook - it targets the k3s_cluster group by default, the group the k3s_cluster playbook targets, rather than k3s_nodes. Set ubuntu_k3s_node_hosts=k3s_nodes to keep the old target.
+- users - users_removed_accounts and users_removed_groups now default to pi, ubuntu and debian, the accounts that Raspberry Pi OS, Ubuntu and Debian cloud images come with, instead of nothing. Set them to [] to keep those accounts.
+
+Bugfixes
+--------
+
+- restic_server_users - read the existing users from at most five hosts at a time. Every host read them from the server at once, and with more hosts than the server's SSH MaxStartups allows (10 by default), some were cut off with "Connection reset by peer".
+
+New Plugins
+-----------
+
+Filter
+~~~~~~
+
+- routeros_config_plan - Order and check RouterOS configuration steps
+- routeros_config_ports - Turn a description of RouterOS ports and bridges into configuration steps
+- routeros_ssh_fingerprint - The SHA256 fingerprint of an SSH public key, as RouterOS shows it
+
 v0.2.0
 ======
 
