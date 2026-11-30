@@ -111,8 +111,21 @@ ubuntu_k3s_node_resolvers: []
 # Write /etc/nfsmount.conf with defaults suited to NFS volumes.
 ubuntu_k3s_node_nfsmount_conf: true
 
-# Install and run cachefilesd, a local cache for NFS mounts with the fsc option.
+# Install and run cachefilesd, a local cache for NFS mounts, and turn on the fsc
+# option in /etc/nfsmount.conf.
 ubuntu_k3s_node_cachefilesd: true
+
+# Free space, in percent of the file system holding /var/cache/fscache, at which
+# cachefilesd stops culling (run), starts culling (cull) and stops caching (stop),
+# for blocks (b) and files (f). Kept above kubelet's eviction threshold of 10%,
+# since the cache shares the file system with k3s.
+ubuntu_k3s_node_cachefilesd_limits:
+  brun: 25
+  bcull: 20
+  bstop: 15
+  frun: 25
+  fcull: 20
+  fstop: 15
 
 # Mount points to check every 15 minutes. The node reboots if one isn't mounted.
 ubuntu_k3s_node_mount_watchdog_paths: []

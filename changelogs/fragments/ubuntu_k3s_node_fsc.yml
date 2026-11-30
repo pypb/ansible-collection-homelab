@@ -1,0 +1,9 @@
+---
+minor_changes:
+  - ubuntu_k3s_node - with ubuntu_k3s_node_cachefilesd, /etc/nfsmount.conf
+    turns on the fsc option, so that NFS mounts, such as k8s NFS volumes, use
+    cachefilesd. Mounts already made pick it up when they are mounted again.
+  - ubuntu_k3s_node - the role writes /etc/cachefilesd.conf with the limits in
+    the new ubuntu_k3s_node_cachefilesd_limits, by default keeping 15-25% of the
+    file system free rather than 3-10%, so that the cache doesn't push the node
+    below kubelet's eviction threshold.

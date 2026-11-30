@@ -157,7 +157,25 @@ argument_specs:
       ubuntu_k3s_node_cachefilesd:
         type: bool
         default: true
-        description: Install and run cachefilesd, a local cache for NFS mounts with the C(fsc) option.
+        description:
+          - Install and run cachefilesd, a local cache for NFS mounts.
+          - With O(ubuntu_k3s_node_nfsmount_conf), C(/etc/nfsmount.conf) turns on the C(fsc) option, so every NFS mount uses the cache.
+          - Mounts already made pick it up when they are mounted again.
+      ubuntu_k3s_node_cachefilesd_limits:
+        type: dict
+        default: {brun: 25, bcull: 20, bstop: 15, frun: 25, fcull: 20, fstop: 15}
+        description:
+          - Free space, in percent of the file system holding C(/var/cache/fscache), at which cachefilesd stops culling (C(run)),
+            starts culling (C(cull)) and stops caching (C(stop)), for blocks (C(b)) and files (C(f)).
+          - Each of the six keys must be set, with C(stop) < C(cull) < C(run) < 100.
+          - The defaults stay above kubelet's eviction threshold of 10%, since the cache shares the file system with k3s.
+        options:
+          brun: {type: int, required: true, description: Free blocks at which culling stops.}
+          bcull: {type: int, required: true, description: Free blocks at which culling starts.}
+          bstop: {type: int, required: true, description: Free blocks at which caching stops.}
+          frun: {type: int, required: true, description: Free files at which culling stops.}
+          fcull: {type: int, required: true, description: Free files at which culling starts.}
+          fstop: {type: int, required: true, description: Free files at which caching stops.}
       ubuntu_k3s_node_mount_watchdog_paths:
         type: list
         elements: path
