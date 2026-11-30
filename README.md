@@ -123,11 +123,12 @@ It only acts on hosts where `restic_backup_enable` is true.
 | [`pypb.homelab.ubuntu_k3s_node`](playbooks/ubuntu_k3s_node.yml) | Runs the `ubuntu_k3s_node` role, and before it the `iscsi_initiator` and `ocfs2` roles when `ubuntu_k3s_node_iscsi` and `ubuntu_k3s_node_ocfs2` are true, on one node at a time, optionally reboots it after stopping k3s and unmounting OCFS2, and waits for servers that run k3s to be Ready before the next node. It doesn't install k3s: use a role such as `xanmanning.k3s` after it |
 
 ```shell
-ansible-playbook pypb.homelab.ubuntu_k3s_node -e ubuntu_k3s_node_hosts=k3s_nodes --limit node1
+ansible-playbook pypb.homelab.ubuntu_k3s_node --limit node1
+ansible-playbook pypb.homelab.ubuntu_k3s_node -e ubuntu_k3s_node_hosts=cluster2
 ```
 
 The playbook targets the hosts in `ubuntu_k3s_node_hosts`, which defaults to the
-`k3s_nodes` group rather than `all`, since the role purges packages. See [Rolling out](roles/ubuntu_k3s_node/README.md#rolling-out).
+`k3s_cluster` group, like the `k3s_cluster` playbook, rather than `all`, since the role purges packages. See [Rolling out](roles/ubuntu_k3s_node/README.md#rolling-out).
 
 | Playbook | Description |
 |---|---|
