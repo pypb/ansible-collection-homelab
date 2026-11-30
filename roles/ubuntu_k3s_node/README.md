@@ -71,7 +71,7 @@ that doesn't have k3s yet, so k3s finds its configuration when it first starts.
 
 ```yaml
 - name: Prepare k3s nodes
-  hosts: k3s_nodes
+  hosts: k3s_cluster
   become: true
   serial: 1
   roles:
@@ -113,10 +113,8 @@ With `ubuntu_k3s_node_reboot` set, it also reboots each node through the
 Try it on one node in check mode first, then for real:
 
 ```shell
-ansible-playbook pypb.homelab.ubuntu_k3s_node -e ubuntu_k3s_node_hosts=k3s_nodes \
-  --limit node1 --check --diff
-ansible-playbook pypb.homelab.ubuntu_k3s_node -e ubuntu_k3s_node_hosts=k3s_nodes \
-  --limit node1 -e ubuntu_k3s_node_reboot=true
+ansible-playbook pypb.homelab.ubuntu_k3s_node --limit node1 --check --diff
+ansible-playbook pypb.homelab.ubuntu_k3s_node --limit node1 -e ubuntu_k3s_node_reboot=true
 ```
 
 The wait uses the host's kernel host name as the node name. Set

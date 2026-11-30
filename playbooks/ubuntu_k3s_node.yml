@@ -1,8 +1,9 @@
 ---
 # One node at a time, and stop at the first failure, so that a change that breaks a
-# node never reaches the next one. It defaults to the k3s_nodes group, never to all.
+# node never reaches the next one. It defaults to the k3s_cluster group, the one the
+# k3s_cluster playbook targets, never to all.
 - name: Prepare k3s nodes one at a time
-  hosts: "{{ ubuntu_k3s_node_hosts | default('k3s_nodes') }}"
+  hosts: "{{ ubuntu_k3s_node_hosts | default('k3s_cluster') }}"
   become: true
   serial: 1
   max_fail_percentage: 0
