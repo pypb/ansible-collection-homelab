@@ -59,6 +59,7 @@ that doesn't have k3s yet, so k3s finds its configuration when it first starts.
 | `ubuntu_k3s_node_resolvers` | `[]` | Nameservers for `resolv.conf` in the configuration directory. Not written when empty |
 | `ubuntu_k3s_node_nfsmount_conf` | `true` | Write `/etc/nfsmount.conf` with NFS defaults for volumes |
 | `ubuntu_k3s_node_cachefilesd` | `true` | Install and run cachefilesd, a local cache for NFS mounts, and turn on `fsc` in `/etc/nfsmount.conf` so that every NFS mount uses it. Mounts already made pick it up when mounted again |
+| `ubuntu_k3s_node_cachefilesd_limits` | Run 25%, cull 20%, stop 15%, for blocks and files | Free space on the cache's file system at which cachefilesd stops culling, starts culling and stops caching. Above kubelet's eviction threshold of 10%, since the cache shares the file system with k3s |
 | `ubuntu_k3s_node_mount_watchdog_paths` | `[]` | Mount points to check. See [Mount watchdogs](#mount-watchdogs) |
 | `ubuntu_k3s_node_stop_pods_at_shutdown` | `true` | Stop the k3s pods at shutdown. See [Stopping pods at shutdown](#stopping-pods-at-shutdown) |
 | `ubuntu_k3s_node_k3s_service` | `k3s.service` | The k3s unit, which the pods are stopped after |
@@ -285,13 +286,13 @@ already loaded may still run once, at the next shutdown.
 - **Atomic:** no.
 - **Check mode:** yes.
 - **Applied right away:** packages, units, sysctl settings, the cachefilesd service
-  and the unit that stops the pods at shutdown.
+  and its limits, and the unit that stops the pods at shutdown.
 - **Applied at reboot:** the module blacklist, for which the initramfs is updated,
   the Cilium modules and the NVIDIA driver.
 - **Applied at the next k3s restart:** the PSA configuration and audit policy, and
   the `nvidia` containerd runtime. The role doesn't restart k3s.
 - **Replaced files:** `/etc/sysctl.d/95-k8s.conf`, `/etc/modprobe.d/blacklist-unused-storage.conf`,
-  `/etc/nfsmount.conf`, the `resolv.conf` and the server files are replaced in full.
+  `/etc/nfsmount.conf`, `/etc/cachefilesd.conf`, the `resolv.conf` and the server files are replaced in full.
 - **Rollback:** none. Purged packages have to be installed again by hand.
 
 ## License

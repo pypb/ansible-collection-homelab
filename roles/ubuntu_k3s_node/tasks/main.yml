@@ -11,11 +11,17 @@
       - ubuntu_k3s_node_cilium_modules | intersect(ubuntu_k3s_node_blacklisted_modules) | length == 0
         or not ubuntu_k3s_node_cilium | bool
       - ubuntu_k3s_node_mount_watchdog_paths | reject('match', '^/[^\\s\"''%\\\\]*$') | length == 0
+      - (ubuntu_k3s_node_cachefilesd_limits['bstop'] < ubuntu_k3s_node_cachefilesd_limits['bcull']
+         < ubuntu_k3s_node_cachefilesd_limits['brun'] < 100
+         and ubuntu_k3s_node_cachefilesd_limits['fstop'] < ubuntu_k3s_node_cachefilesd_limits['fcull']
+         < ubuntu_k3s_node_cachefilesd_limits['frun'] < 100)
+        or not ubuntu_k3s_node_cachefilesd | bool
     fail_msg: >-
       This role supports Ubuntu only. ubuntu_k3s_node_blacklisted_modules must not
       contain any of ubuntu_k3s_node_cilium_modules when ubuntu_k3s_node_cilium is true.
       ubuntu_k3s_node_mount_watchdog_paths must be absolute, without whitespace, quotes,
-      % or backslashes.
+      % or backslashes. ubuntu_k3s_node_cachefilesd_limits must have stop < cull < run < 100
+      for blocks and files.
     quiet: true
 
 - name: Manage packages

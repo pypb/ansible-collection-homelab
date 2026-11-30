@@ -11,3 +11,10 @@
   ansible.builtin.command:
     argv: [update-initramfs, -u]
   changed_when: true
+
+# Mounts using the cache when it restarts run uncached until they are mounted again.
+- name: Restart cachefilesd for the k3s node
+  ansible.builtin.systemd_service:
+    name: cachefilesd
+    state: restarted
+  when: not ansible_check_mode

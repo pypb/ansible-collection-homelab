@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+dir /var/cache/fscache
+tag mycache
+{% for key in ['brun', 'bcull', 'bstop', 'frun', 'fcull', 'fstop'] %}
+{{ key }} {{ ubuntu_k3s_node_cachefilesd_limits[key] }}%
+{% endfor %}

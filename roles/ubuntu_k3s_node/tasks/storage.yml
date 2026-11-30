@@ -37,6 +37,17 @@
         regexp: "^#?RUN="
         line: RUN=yes
 
+    # The cache shares the file system with k3s, so it must leave more free than
+    # kubelet needs to avoid evicting pods.
+    - name: Write cachefilesd.conf
+      ansible.builtin.template:
+        src: cachefilesd.conf.j2
+        dest: /etc/cachefilesd.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart cachefilesd for the k3s node
+
     - name: Enable and start cachefilesd
       ansible.builtin.systemd_service:
         name: cachefilesd
