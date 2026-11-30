@@ -32,12 +32,24 @@
       register: __upgrade_reboot_required
 
     # Without update-notifier-common, only new kernels ask for a reboot, and not on
-    # every host, so compare the running kernel with the newest one too.
-    - name: Find the installed kernels
-      ansible.builtin.find:
-        paths: /lib/modules
-        file_type: directory
-      register: __upgrade_kernels
+    # every host, so compare the running kernel with the newest one too. A kernel
+    # counts when it has both an image in /boot and modules: /lib/modules can hold
+    # leftovers, such as modules of a removed kernel, and their names don't always
+    # parse as versions. sort -V orders any name.
+    - name: Find the newest installed kernel
+      ansible.builtin.shell:
+        cmd: |
+          set -o pipefail
+          for image in /boot/vmlinuz-*; do
+            version=${image#/boot/vmlinuz-}
+            if [ -d "/lib/modules/$version" ]; then
+              printf '%s\n' "$version"
+            fi
+          done | sort -V | tail -n 1
+        executable: /bin/bash
+      register: __upgrade_newest_kernel
+      changed_when: false
+      check_mode: false
 
     - name: Reboot
       ansible.builtin.include_role:
@@ -49,15 +61,12 @@
         ubuntu_k3s_node_reboot_unmount_paths: >-
           {{ (ocfs2_mounts | default([]) | map(attribute='path') | list)
              if (ubuntu_k3s_node_ocfs2 | default(false) | bool) else [] }}
-        __upgrade_newest_kernel: >-
-          {{ __upgrade_kernels['files'] | map(attribute='path') | map('basename')
-             | community.general.version_sort | last | default('') }}
       when:
         - upgrade_reboot | default(true) | bool
         - >-
           __upgrade_reboot_required['stat']['exists']
-          or (__upgrade_newest_kernel | length > 0
-              and __upgrade_newest_kernel != ansible_facts['kernel'])
+          or (__upgrade_newest_kernel['stdout'] | length > 0
+              and __upgrade_newest_kernel['stdout'] != ansible_facts['kernel'])
 
   handlers:
     - name: Empty the package cache
