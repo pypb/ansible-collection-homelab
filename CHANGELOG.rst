@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.3.1
+======
+
+Bugfixes
+--------
+
+- upgrade playbook - the newest kernel is found among the kernels with both an image in /boot and modules, sorted with sort -V. It failed on a host whose /lib/modules held a directory whose name doesn't parse as a version, and could count modules left over from a removed kernel.
+
 v0.3.0
 ======
 
