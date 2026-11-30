@@ -20,8 +20,8 @@
   when: ubuntu_k3s_node_resolvers | length > 0
 
 - name: Write nfsmount.conf
-  ansible.builtin.copy:
-    src: nfsmount.conf
+  ansible.builtin.template:
+    src: nfsmount.conf.j2
     dest: /etc/nfsmount.conf
     owner: root
     group: root

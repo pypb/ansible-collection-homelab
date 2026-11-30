@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+[ NFSMount_Global_Options ]
+lock=False
+acl=False
+actimeo=3600
+lookupcache=all
+vers=4.1
+async=True
+{% if ubuntu_k3s_node_cachefilesd | bool %}
+# Cache in cachefilesd. Mounts made before this was set keep running uncached.
+fsc=True
+{% endif %}

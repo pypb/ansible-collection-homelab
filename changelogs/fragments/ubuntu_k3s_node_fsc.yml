@@ -1,0 +1,5 @@
+---
+minor_changes:
+  - ubuntu_k3s_node - with ubuntu_k3s_node_cachefilesd, /etc/nfsmount.conf
+    turns on the fsc option, so that NFS mounts, such as k8s NFS volumes, use
+    cachefilesd. Mounts already made pick it up when they are mounted again.

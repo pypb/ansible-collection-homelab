@@ -111,7 +111,8 @@ ubuntu_k3s_node_resolvers: []
 # Write /etc/nfsmount.conf with defaults suited to NFS volumes.
 ubuntu_k3s_node_nfsmount_conf: true
 
-# Install and run cachefilesd, a local cache for NFS mounts with the fsc option.
+# Install and run cachefilesd, a local cache for NFS mounts, and turn on the fsc
+# option in /etc/nfsmount.conf.
 ubuntu_k3s_node_cachefilesd: true
 
 # Mount points to check every 15 minutes. The node reboots if one isn't mounted.

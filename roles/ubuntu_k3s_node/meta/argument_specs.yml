@@ -157,7 +157,10 @@ argument_specs:
       ubuntu_k3s_node_cachefilesd:
         type: bool
         default: true
-        description: Install and run cachefilesd, a local cache for NFS mounts with the C(fsc) option.
+        description:
+          - Install and run cachefilesd, a local cache for NFS mounts.
+          - With O(ubuntu_k3s_node_nfsmount_conf), C(/etc/nfsmount.conf) turns on the C(fsc) option, so every NFS mount uses the cache.
+          - Mounts already made pick it up when they are mounted again.
       ubuntu_k3s_node_mount_watchdog_paths:
         type: list
         elements: path
