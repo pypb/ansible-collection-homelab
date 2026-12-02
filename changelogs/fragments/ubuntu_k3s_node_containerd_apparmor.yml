@@ -1,0 +1,8 @@
+---
+bugfixes:
+  - ubuntu_k3s_node - install and load containerd's default AppArmor profile with
+    rules for the stacked ``cri-containerd.apparmor.d//&unconfined`` label that
+    Ubuntu 26.04 gives container processes. Without them, processes in a container
+    can't signal each other, and PostgreSQL never finishes starting after a crash.
+    Set ``ubuntu_k3s_node_containerd_apparmor_profile=false`` to leave containerd's
+    own profile in place.

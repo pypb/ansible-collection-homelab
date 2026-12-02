@@ -15,7 +15,7 @@ migrated into `roles/`.
     server with DNS-01, installing them anywhere, including Unifi keystores
   - `ubuntu_k3s_node`: strips Ubuntu down to a minimal k3s node, with sysctl, NFS,
     mount watchdogs, Cilium prerequisites, the NVIDIA driver and Container Toolkit,
-    stopping pods at shutdown and the k3s
+    containerd's AppArmor profile, stopping pods at shutdown and the k3s
     server's PSA and audit files, plus a `reboot` entry point that leaves the
     cluster cleanly
   - `ocfs2`: sets up the OCFS2 cluster file system with o2cb, and its mounts

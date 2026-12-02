@@ -69,6 +69,14 @@ argument_specs:
         elements: str
         default: [btrfs, raid0, raid1, raid10, raid456, raid6_pq]
         description: Kernel modules that may not be loaded. The initramfs is updated when this changes.
+      ubuntu_k3s_node_containerd_apparmor_profile:
+        type: bool
+        default: true
+        description:
+          - Install C(/etc/apparmor.d/cri-containerd.apparmor.d), containerd's default profile with rules for the
+            stacked C(cri-containerd.apparmor.d//&unconfined) label that Ubuntu 26.04 gives container processes, and
+            load it. containerd keeps a profile of that name that is already loaded.
+          - Skipped where AppArmor isn't enabled. False deletes the file; the loaded profile stays until the next reboot.
       ubuntu_k3s_node_cilium:
         type: bool
         default: false

@@ -74,3 +74,30 @@
     - /etc/sysctl.d/99-zzz-override_cilium.conf
     - /etc/modules-load.d/cilium.conf
   when: not ubuntu_k3s_node_cilium | bool
+
+# Molecule's containers, and kernels without AppArmor, have no profiles to load.
+- name: Check whether AppArmor is enabled
+  ansible.builtin.stat:
+    path: /sys/kernel/security/apparmor/profiles
+  register: __ubuntu_k3s_node_apparmor
+
+- name: Manage containerd's AppArmor profile
+  ansible.builtin.copy:
+    src: cri-containerd.apparmor.d
+    dest: /etc/apparmor.d/cri-containerd.apparmor.d
+    owner: root
+    group: root
+    mode: "0644"
+    validate: apparmor_parser --skip-kernel-load --skip-cache %s
+  when:
+    - ubuntu_k3s_node_containerd_apparmor_profile | bool
+    - __ubuntu_k3s_node_apparmor['stat']['exists']
+  notify: Load containerd's AppArmor profile for the k3s node
+
+# Deleting the file doesn't unload the profile. containerd loads its own once
+# the node reboots.
+- name: Remove containerd's AppArmor profile
+  ansible.builtin.file:
+    path: /etc/apparmor.d/cri-containerd.apparmor.d
+    state: absent
+  when: not ubuntu_k3s_node_containerd_apparmor_profile | bool

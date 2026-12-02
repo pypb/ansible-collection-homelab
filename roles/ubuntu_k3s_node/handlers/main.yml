@@ -7,6 +7,12 @@
               + (['/etc/sysctl.d/99-zzz-override_cilium.conf'] if ubuntu_k3s_node_cilium | bool else []) }}"
   changed_when: true
 
+# Replacing a loaded profile applies it to the containers that run under it.
+- name: Load containerd's AppArmor profile for the k3s node
+  ansible.builtin.command:
+    argv: [apparmor_parser, --replace, /etc/apparmor.d/cri-containerd.apparmor.d]
+  changed_when: true
+
 - name: Update initramfs for the k3s node
   ansible.builtin.command:
     argv: [update-initramfs, -u]
