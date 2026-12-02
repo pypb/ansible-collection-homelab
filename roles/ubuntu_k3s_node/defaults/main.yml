@@ -55,6 +55,12 @@ ubuntu_k3s_node_blacklisted_modules:
   - raid456
   - raid6_pq
 
+# Install and load containerd's default AppArmor profile, with rules that let a
+# container's processes signal and trace each other under the stacked label that
+# Ubuntu 26.04 gives them. containerd then keeps this profile. False deletes the
+# file; the loaded profile stays until the next reboot.
+ubuntu_k3s_node_containerd_apparmor_profile: true
+
 # Prepare the node for Cilium: load its kernel modules at boot, and stop rp_filter
 # from dropping its traffic. False removes both again.
 ubuntu_k3s_node_cilium: false

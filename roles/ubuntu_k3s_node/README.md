@@ -6,6 +6,8 @@ that a node doesn't need, and sets up what k3s and its storage need around it:
 - Purges packages that conflict with k3s, such as Docker and ufw, and packages a
   node doesn't need, such as snapd, cloud-init and apport. Masks units you list.
 - Sets sysctl settings and blacklists unused kernel modules.
+- Installs a [containerd AppArmor profile](#containerd-apparmor-profile) that lets
+  processes in a container signal each other on Ubuntu 26.04.
 - Optionally prepares the node for [Cilium](#cilium): its kernel modules and its
   rp_filter override.
 - Optionally installs the [NVIDIA driver and Container Toolkit](#nvidia-gpus).
@@ -45,6 +47,7 @@ that doesn't have k3s yet, so k3s finds its configuration when it first starts.
 | `ubuntu_k3s_node_masked_units` | `[]` | Units to stop and mask, such as `thermald.service` |
 | `ubuntu_k3s_node_sysctl` | `{vm.overcommit_memory: 1}` | Settings for `/etc/sysctl.d/95-k8s.conf` |
 | `ubuntu_k3s_node_blacklisted_modules` | `btrfs` and the RAID modules | Kernel modules that may not be loaded |
+| `ubuntu_k3s_node_containerd_apparmor_profile` | `true` | Install and load containerd's AppArmor profile with the stacked-label rules. See [containerd AppArmor profile](#containerd-apparmor-profile) |
 | `ubuntu_k3s_node_cilium` | `false` | Prepare the node for Cilium. See [Cilium](#cilium) |
 | `ubuntu_k3s_node_cilium_modules` | See `defaults/main.yml` | Kernel modules to load at boot for Cilium |
 | `ubuntu_k3s_node_nvidia` | `false` | Install the NVIDIA driver and Container Toolkit. See [NVIDIA GPUs](#nvidia-gpus) |
@@ -173,6 +176,45 @@ installed are skipped. Override the list to keep any of them.
 `unattended-upgrades` isn't on the list, so the node keeps installing security
 updates.
 
+## containerd AppArmor profile
+
+Ubuntu 26.04 sets `kernel.apparmor_restrict_unprivileged_unconfined=1`. runc's
+change to containerd's `cri-containerd.apparmor.d` profile is then turned into a
+stack, and container processes run as `cri-containerd.apparmor.d//&unconfined`.
+The profile that containerd generates only lets processes signal and trace peers
+named `cri-containerd.apparmor.d`, so processes in the same container can't signal
+each other. The kernel logs denials like this one:
+
+```text
+apparmor="DENIED" operation="signal" profile="cri-containerd.apparmor.d" comm="postgres"
+  requested_mask="send" denied_mask="send" signal=int peer="cri-containerd.apparmor.d//&unconfined"
+```
+
+PostgreSQL never finishes starting after a crash, because its startup process
+can't ask the checkpointer for the end-of-recovery checkpoint. Other programs
+lose signals more quietly.
+
+With `ubuntu_k3s_node_containerd_apparmor_profile: true`, the role writes
+`/etc/apparmor.d/cri-containerd.apparmor.d`: containerd 2.2's default profile with
+the rules for the stacked peer from
+[containerd#14487](https://github.com/containerd/containerd/pull/14487), and loads
+it with `apparmor_parser --replace`. Running containers get it right away, without
+a restart. containerd only loads its own profile when none of that name is loaded,
+and AppArmor loads the file at boot before k3s starts, so the role's profile stays
+in use. On Ubuntu 24.04 the extra rules match nothing. The role skips it where
+AppArmor isn't enabled.
+
+Because containerd then never loads its own profile, changes to containerd's
+template don't reach the node. Turn it off once k3s ships a containerd with the
+fix. Setting it to false deletes the file. The loaded profile stays until the next
+reboot, when containerd loads its own.
+
+To check that nothing is denied any more:
+
+```shell
+journalctl -k --since -10min | grep 'apparmor="DENIED" operation="signal"'
+```
+
 ## Cilium
 
 With `ubuntu_k3s_node_cilium: true`, the role:
@@ -284,13 +326,15 @@ already loaded may still run once, at the next shutdown.
 - **Atomic:** no.
 - **Check mode:** yes.
 - **Applied right away:** packages, units, sysctl settings, the cachefilesd service
-  and its limits, and the unit that stops the pods at shutdown.
+  and its limits, the unit that stops the pods at shutdown, and containerd's
+  AppArmor profile.
 - **Applied at reboot:** the module blacklist, for which the initramfs is updated,
-  the Cilium modules and the NVIDIA driver.
+  the Cilium modules, the NVIDIA driver, and the removal of containerd's AppArmor
+  profile.
 - **Applied at the next k3s restart:** the PSA configuration and audit policy, and
   the `nvidia` containerd runtime. The role doesn't restart k3s.
 - **Replaced files:** `/etc/sysctl.d/95-k8s.conf`, `/etc/modprobe.d/blacklist-unused-storage.conf`,
-  `/etc/nfsmount.conf`, `/etc/cachefilesd.conf`, the `resolv.conf` and the server files are replaced in full.
+  `/etc/nfsmount.conf`, `/etc/cachefilesd.conf`, `/etc/apparmor.d/cri-containerd.apparmor.d`, the `resolv.conf` and the server files are replaced in full.
 - **Rollback:** none. Purged packages have to be installed again by hand.
 
 ## License
