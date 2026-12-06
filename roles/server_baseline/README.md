@@ -38,8 +38,8 @@ purge packages, turn off ICMP redirects, and keep motd-news as it is.
 | `server_baseline_packages` | `[]` | Packages to install |
 | `server_baseline_purged_packages` | `[]` | Packages to purge |
 | `server_baseline_ubuntu_packages` | `[python3-debian, ssl-cert]` | Packages to install on Ubuntu |
-| `server_baseline_ubuntu_purged_packages` | Landscape, Ubuntu Pro and update-notifier packages | Packages to purge on Ubuntu |
-| `server_baseline_vm_purged_packages` | fwupd, smartmontools, udisks2 | Packages to purge on virtual machines and containers |
+| `server_baseline_ubuntu_purged_packages` | Landscape, LXD stubs, multipath-tools, os-prober, Plymouth, pollinate, snapd, sosreport, ufw, Ubuntu Pro, update-notifier and other packages | Packages to purge on Ubuntu. Purging snapd removes every snap. Leave out snapd on hosts that use snaps, and multipath-tools on hosts that use multipathing |
+| `server_baseline_vm_purged_packages` | fwupd, smartmontools, thermald, udisks2 | Packages to purge on virtual machines and containers |
 | `server_baseline_autoremove` | `false` | Purge the packages nothing depends on any more |
 | `server_baseline_apt_clean` | `false` | Empty the package cache |
 | `server_baseline_ubuntu_mirror` | `""` | Mirror for `archive.ubuntu.com` and `security.ubuntu.com`. `ports.ubuntu.com` is left alone |

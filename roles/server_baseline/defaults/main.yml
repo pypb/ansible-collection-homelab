@@ -3,24 +3,38 @@
 server_baseline_packages: []
 server_baseline_purged_packages: []
 
-# Packages to install and to purge on Ubuntu only.
+# Packages to install and to purge on Ubuntu only. Purging snapd removes every
+# snap. Keep multipath-tools on hosts that use multipathing, such as with
+# iscsi_initiator_multipathd.
 server_baseline_ubuntu_packages:
   - python3-debian
   - ssl-cert
 server_baseline_ubuntu_purged_packages:
   - fonts-lato
+  - friendly-recovery
   - landscape-common
   - lxd-agent-loader
+  - lxd-installer
+  - multipath-tools
+  - os-prober
+  - plymouth
+  - plymouth-theme-ubuntu-text
+  - pollinate
+  - snapd
+  - sosreport
   - ubuntu-advantage-tools
   - ubuntu-pro-client
+  - ufw
   - update-manager-core
   - update-notifier-common
+  - usbmuxd
 
 # Packages to purge on virtual machines and containers, which have no hardware to manage.
 server_baseline_vm_purged_packages:
   - fwupd
   - fwupd-signed
   - smartmontools
+  - thermald
   - udisks2
 
 # Remove the packages nothing depends on any more, and empty the package cache.

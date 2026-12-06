@@ -31,12 +31,33 @@ argument_specs:
       server_baseline_ubuntu_purged_packages:
         type: list
         elements: str
-        default: [fonts-lato, landscape-common, lxd-agent-loader, ubuntu-advantage-tools, ubuntu-pro-client, update-manager-core, update-notifier-common]
-        description: Packages to purge on Ubuntu.
+        default:
+          - fonts-lato
+          - friendly-recovery
+          - landscape-common
+          - lxd-agent-loader
+          - lxd-installer
+          - multipath-tools
+          - os-prober
+          - plymouth
+          - plymouth-theme-ubuntu-text
+          - pollinate
+          - snapd
+          - sosreport
+          - ubuntu-advantage-tools
+          - ubuntu-pro-client
+          - ufw
+          - update-manager-core
+          - update-notifier-common
+          - usbmuxd
+        description:
+          - Packages to purge on Ubuntu.
+          - Purging C(snapd) removes every installed snap. Leave it out on hosts that use snaps.
+          - Leave out C(multipath-tools) on hosts that use multipathing, such as with the iscsi_initiator role's C(iscsi_initiator_multipathd).
       server_baseline_vm_purged_packages:
         type: list
         elements: str
-        default: [fwupd, fwupd-signed, smartmontools, udisks2]
+        default: [fwupd, fwupd-signed, smartmontools, thermald, udisks2]
         description: Packages to purge on virtual machines and containers, which have no hardware to manage.
       server_baseline_autoremove:
         type: bool

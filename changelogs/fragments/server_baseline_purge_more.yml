@@ -1,0 +1,11 @@
+---
+breaking_changes:
+  - server_baseline - purges snapd on Ubuntu by default, which removes every
+    installed snap. Take snapd out of server_baseline_ubuntu_purged_packages on
+    hosts that use snaps.
+minor_changes:
+  - server_baseline - purge friendly-recovery, lxd-installer, multipath-tools,
+    os-prober, plymouth, plymouth-theme-ubuntu-text, pollinate, sosreport, ufw
+    and usbmuxd on Ubuntu by default, and thermald on virtual machines and
+    containers. Take multipath-tools out of server_baseline_ubuntu_purged_packages
+    on hosts that use multipathing, such as with iscsi_initiator_multipathd.
