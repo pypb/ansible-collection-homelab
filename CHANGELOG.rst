@@ -4,6 +4,21 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.6.0
+======
+
+Minor Changes
+-------------
+
+- server_baseline - purge friendly-recovery, lxd-installer, multipath-tools, os-prober, plymouth, plymouth-theme-ubuntu-text, pollinate, sosreport, ufw and usbmuxd on Ubuntu by default, and thermald on virtual machines and containers. Take multipath-tools out of server_baseline_ubuntu_purged_packages on hosts that use multipathing, such as with iscsi_initiator_multipathd.
+- site - step-ca is set up in the services phase, where site_step_ca is true.
+- step_ca - new role that sets up Smallstep step-ca from Smallstep's apt repository, run by systemd as the step account with its files in /etc/step-ca, as in Smallstep's production guide. It writes ca.json and defaults.json from dicts, with the paths of its own files filled in, and the root and intermediate certificates, checked to chain. The intermediate key and the password are optional, and the password can come from a systemd credential encrypted with the host's TPM instead of a file.
+
+Breaking Changes / Porting Guide
+--------------------------------
+
+- server_baseline - purges snapd on Ubuntu by default, which removes every installed snap. Take snapd out of server_baseline_ubuntu_purged_packages on hosts that use snaps.
+
 v0.5.0
 ======
 
