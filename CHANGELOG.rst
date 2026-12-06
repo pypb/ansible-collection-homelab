@@ -4,6 +4,19 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.5.0
+======
+
+Minor Changes
+-------------
+
+- unbound - unbound_apparmor_rules adds more rules to Unbound's AppArmor profile.
+
+Bugfixes
+--------
+
+- unbound - Unbound failed to start with a TLS key outside /etc/unbound, such as one in /etc/ssl/private, because Debian's AppArmor profile only lets it read files there. The role now allows the files of tls-service-key and tls-service-pem in /etc/apparmor.d/local/usr.sbin.unbound and loads the profile again before Unbound restarts.
+
 v0.4.0
 ======
 
