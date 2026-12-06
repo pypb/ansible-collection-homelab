@@ -50,6 +50,14 @@ argument_specs:
         description:
           - Where C(unbound-control) connects, a Unix socket path or an address.
           - The role reloads Unbound through it.
+      unbound_apparmor_rules:
+        type: list
+        elements: str
+        default: []
+        description:
+          - More rules for Unbound's AppArmor profile, each a line such as C(/srv/rpz/** r,).
+          - The role already lets Unbound read the files of C(tls-service-key) and C(tls-service-pem) in O(unbound_config).
+          - Written to C(/etc/apparmor.d/local/usr.sbin.unbound), which the role owns.
       unbound_purge_conf_d:
         type: bool
         default: true
