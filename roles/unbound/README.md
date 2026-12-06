@@ -37,7 +37,7 @@ files.
 | `unbound_interfaces` | `[]` | Addresses to listen on, each an address or `address@port`. Empty listens on localhost only |
 | `unbound_config` | `{}` | Configuration, as a dict of name and clauses with their headers, written in name order |
 | `unbound_files` | `{}` | Files under `/etc/unbound` (`root:unbound`, `0640`), as a dict of relative path and content |
-| `unbound_trust_anchor` | `true` | Validate DNSSEC with the root trust anchor in `/var/lib/unbound/root.key`, which the distribution's unit keeps up to date |
+| `unbound_trust_anchor` | `true` | Validate DNSSEC with the root trust anchor in `/var/lib/unbound/root.key`. The role creates it from `dns-root-data` if it's missing, and Unbound keeps it up to date |
 | `unbound_control_interface` | `/run/unbound.ctl` | Where `unbound-control` connects. The role reloads Unbound through it |
 | `unbound_purge_conf_d` | `true` | Remove the other `.conf` files in `/etc/unbound/unbound.conf.d` |
 
