@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+# Site-specific additions to Unbound's AppArmor profile.
+{% for __unbound_path in __unbound_tls_files %}
+"{{ __unbound_path }}" r,
+{% endfor %}
+{% for __unbound_rule in unbound_apparmor_rules %}
+{{ __unbound_rule }}
+{% endfor %}

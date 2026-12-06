@@ -12,6 +12,9 @@ Sets up the Unbound DNS resolver:
 - Checks each file with `unbound-checkconf` before writing it, so a broken one
   never replaces the running one, then the whole configuration before Unbound
   loads it.
+- Lets Unbound read the TLS key and certificate of `tls-service-key` and
+  `tls-service-pem` through AppArmor, where Debian's profile only allows files
+  under `/etc/unbound`, and loads the profile again before Unbound restarts.
 - Removes the other `.conf` files in `/etc/unbound/unbound.conf.d`, such as the
   distribution's, so that only this role's configuration is read.
 - Reloads Unbound after a change, keeping its cache, or restarts it when the
@@ -39,6 +42,7 @@ files.
 | `unbound_files` | `{}` | Files under `/etc/unbound` (`root:unbound`, `0640`), as a dict of relative path and content |
 | `unbound_trust_anchor` | `true` | Validate DNSSEC with the root trust anchor in `/var/lib/unbound/root.key`. The role creates it from `dns-root-data` if it's missing, and Unbound keeps it up to date |
 | `unbound_control_interface` | `/run/unbound.ctl` | Where `unbound-control` connects. The role reloads Unbound through it |
+| `unbound_apparmor_rules` | `[]` | More rules for Unbound's AppArmor profile, such as `/srv/rpz/** r,`. The role already allows the TLS key and certificate in `unbound_config` |
 | `unbound_purge_conf_d` | `true` | Remove the other `.conf` files in `/etc/unbound/unbound.conf.d` |
 
 The names in `unbound_config` only order the clauses and label them in the file.
@@ -110,7 +114,8 @@ address of this one, such as PowerDNS set up with `powerdns.pdns`: point the
   changes, keeping its cache, and restarts when the interfaces change or other
   files are removed from `unbound.conf.d`.
 - **Replaced files:** `ansible.conf` and `ansible-interfaces.conf` in
-  `/etc/unbound/unbound.conf.d`, and the files in `unbound_files`. Other `.conf`
+  `/etc/unbound/unbound.conf.d`, the files in `unbound_files`, and
+  `/etc/apparmor.d/local/usr.sbin.unbound`. Other `.conf`
   files there are removed unless `unbound_purge_conf_d` is false.
 - **Rollback:** none needed, since a broken configuration is never written.
 

@@ -77,6 +77,45 @@
         mode: "0644"
       when: unbound_trust_anchor | bool
 
+    # Debian's profile only lets Unbound read files under /etc/unbound, so a
+    # TLS key elsewhere needs a rule. In Molecule's containers and on kernels
+    # without AppArmor, there's no profile to load.
+    - name: Find Unbound's AppArmor profile
+      ansible.builtin.stat:
+        path: "{{ __unbound_apparmor_profile }}"
+      register: __unbound_apparmor_profile_file
+
+    - name: Check whether AppArmor is enabled
+      ansible.builtin.stat:
+        path: /sys/kernel/security/apparmor/profiles
+      register: __unbound_apparmor_enabled
+
+    - name: Find apparmor_parser
+      ansible.builtin.stat:
+        path: /usr/sbin/apparmor_parser
+      register: __unbound_apparmor_parser
+
+    - name: Write the local AppArmor rules
+      ansible.builtin.template:
+        src: apparmor.j2
+        dest: "{{ __unbound_apparmor_local }}"
+        owner: root
+        group: root
+        mode: "0644"
+      when: __unbound_apparmor_profile_file['stat']['exists']
+      register: __unbound_apparmor_written
+
+    # Before Unbound restarts with the configuration that needs them. A rule
+    # AppArmor can't parse fails here, while Unbound runs on.
+    - name: Load Unbound's AppArmor profile
+      ansible.builtin.command:
+        argv: [apparmor_parser, --replace, "{{ __unbound_apparmor_profile }}"]
+      changed_when: true
+      when:
+        - __unbound_apparmor_written is changed
+        - __unbound_apparmor_enabled['stat']['exists']
+        - __unbound_apparmor_parser['stat']['exists']
+
     # A broken configuration is never written, so Unbound keeps running on
     # the last good one.
     - name: Write the interfaces

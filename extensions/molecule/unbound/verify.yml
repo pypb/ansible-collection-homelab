@@ -34,6 +34,18 @@
           __molecule_conf_d['files'] | map(attribute='path') | map('basename') | sort
           == ['ansible-interfaces.conf', 'ansible.conf']
 
+    # The containers have no AppArmor to load the profile into, but the rules
+    # are still written for the profile Unbound's package installs.
+    - name: Read the local AppArmor rules
+      ansible.builtin.slurp:
+        src: /etc/apparmor.d/local/usr.sbin.unbound
+      register: __verify_apparmor
+
+    - name: Check the local AppArmor rules
+      ansible.builtin.assert:
+        that:
+          - "'/srv/unbound/** r,' in (__verify_apparmor['content'] | b64decode)"
+
     - name: Check unbound-control reaches Unbound
       ansible.builtin.command:
         argv: [unbound-control, status]

@@ -21,6 +21,8 @@
             rpz:
                 name: rpz.local
                 zonefile: /etc/unbound/rpz/rpz.local
+        unbound_apparmor_rules:
+          - /srv/unbound/** r,
         unbound_files:
           rpz/rpz.local: |
             $TTL 300
