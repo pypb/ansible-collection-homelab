@@ -1,0 +1,45 @@
+---
+__step_ca_config_file: "{{ step_ca_path }}/config/ca.json"
+__step_ca_defaults_file: "{{ step_ca_path }}/config/defaults.json"
+__step_ca_root_file: "{{ step_ca_path }}/certs/root_ca.crt"
+__step_ca_intermediate_file: "{{ step_ca_path }}/certs/intermediate_ca.crt"
+__step_ca_key_file: "{{ step_ca_path }}/secrets/intermediate_ca_key"
+__step_ca_password_file: "{{ step_ca_path }}/password.txt"
+__step_ca_db_dir: "{{ step_ca_path }}/db"
+__step_ca_credential_name: step-ca-password
+
+__step_ca_keyring: /etc/apt/keyrings/smallstep.asc
+__step_ca_sources: /etc/apt/sources.list.d/smallstep.sources
+
+# The paths that follow from the files the role writes. They win over the
+# same keys in step_ca_config and step_ca_defaults.
+__step_ca_config: >-
+  {{ step_ca_config | combine({
+       'root': __step_ca_root_file,
+       'crt': __step_ca_intermediate_file,
+       'key': __step_ca_key_file,
+       'db': {'dataSource': __step_ca_db_dir},
+     }, recursive=true) }}
+__step_ca_defaults: >-
+  {{ step_ca_defaults | combine({
+       'ca-config': __step_ca_config_file,
+       'root': __step_ca_root_file,
+     }) }}
+
+# Where step-ca listens, such as ":443", "0.0.0.0:9000" or "192.0.2.1:8443",
+# for the health check: localhost when it's every address.
+__step_ca_address: "{{ __step_ca_config['address'] | default(':443') }}"
+__step_ca_port: "{{ __step_ca_address | regex_search('[0-9]+$') }}"
+__step_ca_health_host: >-
+  {%- set host = __step_ca_address | regex_replace(':[0-9]+$', '') -%}
+  {{ 'localhost' if host in ['', '0.0.0.0', '[::]', '::'] else host }}
+
+# In check mode, a new host has no repository yet, so the packages, their
+# commands and the service aren't there.
+__step_ca_repo_changed: >-
+  {{ __step_ca_repo_prereqs is changed or __step_ca_repo_key is changed
+     or __step_ca_repo_sources is changed }}
+__step_ca_pending: >-
+  {{ ansible_check_mode
+     and (__step_ca_repo_changed | bool
+          or __step_ca_install is changed or __step_ca_install is skipped) }}

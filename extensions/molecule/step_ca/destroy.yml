@@ -1,0 +1,12 @@
+---
+- name: Destroy test environment
+  hosts: molecule-host
+  gather_facts: false
+  vars_files:
+    - vars/environment.yml
+  tasks:
+    - name: Remove containers
+      community.docker.docker_container:
+        name: "{{ item }}"
+        state: absent
+      loop: "{{ [__molecule_ca] + __molecule_platforms | map(attribute='name') | list }}"

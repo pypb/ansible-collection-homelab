@@ -183,6 +183,16 @@
         - unbound
       when: site_unbound | default(false) | bool
 
+    - name: Set up step-ca
+      ansible.builtin.include_role:
+        name: pypb.homelab.step_ca
+        apply:
+          tags:
+            - step_ca
+      tags:
+        - step_ca
+      when: site_step_ca | default(false) | bool
+
     - name: Set up Docker
       ansible.builtin.include_role:
         name: geerlingguy.docker

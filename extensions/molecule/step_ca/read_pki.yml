@@ -1,0 +1,26 @@
+---
+- name: Read the CA that step ca init made
+  hosts: molecule-host
+  gather_facts: false
+  vars_files:
+    - vars/environment.yml
+  tasks:
+    - name: Read the CA's files
+      ansible.builtin.command:
+        argv: [docker, exec, "{{ __molecule_ca }}", cat, "/home/step/{{ item }}"]
+      loop:
+        - config/ca.json
+        - config/defaults.json
+        - certs/root_ca.crt
+        - certs/intermediate_ca.crt
+        - secrets/intermediate_ca_key
+        - secrets/password
+      register: __molecule_ca_files
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: Save the CA's files for the targets
+      ansible.builtin.set_fact:
+        __molecule_pki: "{{ dict(__molecule_ca_files['results'] | map(attribute='item') | zip(__molecule_ca_files['results'] | map(attribute='stdout'))) }}"
+      no_log: true

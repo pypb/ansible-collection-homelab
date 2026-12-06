@@ -1,0 +1,287 @@
+---
+- name: Gather required facts
+  ansible.builtin.setup:
+    gather_subset: min
+  when: "'os_family' not in ansible_facts"
+
+- name: Validate the settings
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] == 'Debian'
+      - step_ca_config is mapping and step_ca_config | length > 0
+      - step_ca_defaults is mapping
+      - step_ca_root_cert is string and step_ca_root_cert is search('-----BEGIN CERTIFICATE-----')
+      - step_ca_intermediate_cert is string and step_ca_intermediate_cert is search('-----BEGIN CERTIFICATE-----')
+      - step_ca_intermediate_key is string
+      - step_ca_password is string
+      - step_ca_path is match('^/[^\s]+$') and step_ca_path != '/'
+      - step_ca_files is mapping
+      - step_ca_files.values() | reject('string') | length == 0
+      - step_ca_files.keys() | reject('match', '^[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$') | length == 0
+      - step_ca_files.keys() | select('search', '(^|/)\.\.(/|$)') | length == 0
+      - step_ca_files.keys() | select('match', '^(db|config|password\.txt)(/|$)') | length == 0
+      - step_ca_files.keys() | select('in', __step_ca_role_files) | length == 0
+    fail_msg: >-
+      This role supports Debian and Ubuntu only. step_ca_config takes the dict of
+      ca.json, and step_ca_defaults that of defaults.json. step_ca_root_cert and
+      step_ca_intermediate_cert take PEM certificates. step_ca_path is an absolute
+      path. step_ca_files takes a dict of path relative to step_ca_path and content;
+      the path has no .., isn't in db or config, and isn't a file the role writes
+      itself.
+    quiet: true
+  vars:
+    __step_ca_role_files:
+      - certs/root_ca.crt
+      - certs/intermediate_ca.crt
+      - secrets/intermediate_ca_key
+
+# With the key in /etc/apt/keyrings and a .sources file, as in Smallstep's
+# installation instructions.
+- name: Add Smallstep's repository
+  when: step_ca_repo | bool
+  block:
+    # The repository is served over HTTPS, which minimal images can't verify.
+    - name: Install the CA certificates for HTTPS
+      ansible.builtin.apt:
+        name: ca-certificates
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+      register: __step_ca_repo_prereqs
+
+    # In check mode on a new host, the certificates aren't there yet to fetch it.
+    - name: Download the key that signs Smallstep's repository
+      ansible.builtin.get_url:
+        url: "{{ step_ca_repo_key_url }}"
+        dest: "{{ __step_ca_keyring }}"
+        owner: root
+        group: root
+        mode: "0644"
+      register: __step_ca_repo_key
+      when: not (ansible_check_mode and __step_ca_repo_prereqs is changed)
+
+    - name: Add Smallstep's repository
+      ansible.builtin.template:
+        src: smallstep.sources.j2
+        dest: "{{ __step_ca_sources }}"
+        owner: root
+        group: root
+        mode: "0644"
+      register: __step_ca_repo_sources
+
+# In check mode a new repository isn't written, so its packages can't be found.
+- name: Install step-ca and the step CLI
+  ansible.builtin.apt:
+    name: "{{ step_ca_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: "{{ 0 if (__step_ca_repo_key is changed or __step_ca_repo_sources is changed) else 3600 }}"
+  when: not (ansible_check_mode and __step_ca_repo_changed | bool)
+  register: __step_ca_install
+
+- name: Create step-ca's group
+  ansible.builtin.group:
+    name: "{{ step_ca_group }}"
+    system: true
+
+# Its home is step_ca_path, as in Smallstep's production guide, but without the
+# skeleton files.
+- name: Create step-ca's account
+  ansible.builtin.user:
+    name: "{{ step_ca_user }}"
+    group: "{{ step_ca_group }}"
+    system: true
+    home: "{{ step_ca_path }}"
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Create step-ca's directories
+  ansible.builtin.file:
+    path: "{{ __step_ca_dir['path'] }}"
+    state: directory
+    owner: "{{ step_ca_user }}"
+    group: "{{ step_ca_group }}"
+    mode: "{{ __step_ca_dir['mode'] }}"
+  loop:
+    - {path: "{{ step_ca_path }}", mode: "0750"}
+    - {path: "{{ step_ca_path }}/config", mode: "0750"}
+    - {path: "{{ step_ca_path }}/certs", mode: "0755"}
+    - {path: "{{ step_ca_path }}/secrets", mode: "0700"}
+    - {path: "{{ __step_ca_db_dir }}", mode: "0700"}
+  loop_control:
+    loop_var: __step_ca_dir
+    label: "{{ __step_ca_dir['path'] }}"
+
+- name: Write the certificates and keys
+  when: not __step_ca_pending | bool
+  block:
+    - name: Write the root certificate
+      ansible.builtin.copy:
+        content: "{{ step_ca_root_cert | trim }}\n"
+        dest: "{{ __step_ca_root_file }}"
+        owner: "{{ step_ca_user }}"
+        group: "{{ step_ca_group }}"
+        mode: "0644"
+        validate: step certificate inspect --format=json %s
+      notify: Restart step-ca
+
+    - name: Write the intermediate certificate
+      ansible.builtin.copy:
+        content: "{{ step_ca_intermediate_cert | trim }}\n"
+        dest: "{{ __step_ca_intermediate_file }}"
+        owner: "{{ step_ca_user }}"
+        group: "{{ step_ca_group }}"
+        mode: "0644"
+        validate: step certificate inspect --format=json %s
+      notify: Restart step-ca
+
+    # A certificate pasted in the wrong variable, or one from another CA, fails
+    # here rather than when step-ca starts.
+    - name: Check that the intermediate certificate chains to the root
+      ansible.builtin.command:
+        argv: [step, certificate, verify, "{{ __step_ca_intermediate_file }}", --roots, "{{ __step_ca_root_file }}"]
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Write the intermediate key
+      ansible.builtin.copy:
+        content: "{{ step_ca_intermediate_key | trim }}\n"
+        dest: "{{ __step_ca_key_file }}"
+        owner: "{{ step_ca_user }}"
+        group: "{{ step_ca_group }}"
+        mode: "0600"
+      when: step_ca_intermediate_key | length > 0
+      no_log: true
+      notify: Restart step-ca
+
+    - name: Find the intermediate key
+      ansible.builtin.stat:
+        path: "{{ __step_ca_key_file }}"
+      register: __step_ca_key_stat
+      when: step_ca_intermediate_key | length == 0
+
+    - name: Check that the intermediate key exists
+      ansible.builtin.assert:
+        that: __step_ca_key_stat['stat']['exists']
+        fail_msg: >-
+          {{ __step_ca_key_file }} is missing. Set step_ca_intermediate_key, or copy
+          the key there, owned by {{ step_ca_user }}, 0600.
+        quiet: true
+      when: step_ca_intermediate_key | length == 0
+
+    - name: Create the directories of the other files
+      ansible.builtin.file:
+        path: "{{ step_ca_path }}/{{ __step_ca_dir }}"
+        state: directory
+        owner: "{{ step_ca_user }}"
+        group: "{{ step_ca_group }}"
+        mode: "0750"
+      loop: "{{ step_ca_files.keys() | map('dirname') | select | unique | sort }}"
+      loop_control:
+        loop_var: __step_ca_dir
+
+    - name: Write the other files
+      ansible.builtin.copy:
+        content: "{{ __step_ca_file['value'] }}"
+        dest: "{{ step_ca_path }}/{{ __step_ca_file['key'] }}"
+        owner: "{{ step_ca_user }}"
+        group: "{{ step_ca_group }}"
+        mode: "0600"
+      loop: "{{ step_ca_files | dict2items | sort(attribute='key') }}"
+      loop_control:
+        loop_var: __step_ca_file
+        label: "{{ __step_ca_file['key'] }}"
+      # They can be keys, such as SSH CA keys.
+      no_log: true
+      notify: Restart step-ca
+
+- name: Set up the password file
+  when:
+    - not __step_ca_pending | bool
+    - not step_ca_password_credential | bool
+  block:
+    - name: Write the password file
+      ansible.builtin.copy:
+        content: "{{ step_ca_password }}"
+        dest: "{{ __step_ca_password_file }}"
+        owner: "{{ step_ca_user }}"
+        group: "{{ step_ca_group }}"
+        mode: "0600"
+      when: step_ca_password | length > 0
+      no_log: true
+      notify: Restart step-ca
+
+    - name: Find the password file
+      ansible.builtin.stat:
+        path: "{{ __step_ca_password_file }}"
+      register: __step_ca_password_stat
+      when: step_ca_password | length == 0
+
+    - name: Check that the password file exists
+      ansible.builtin.assert:
+        that: __step_ca_password_stat['stat']['exists']
+        fail_msg: >-
+          {{ __step_ca_password_file }} is missing. Set step_ca_password, or
+          step_ca_password_credential to read it from an encrypted credential.
+        quiet: true
+      when: step_ca_password | length == 0
+
+- name: Set up the encrypted password credential
+  ansible.builtin.include_tasks: credential.yml
+  when:
+    - not __step_ca_pending | bool
+    - step_ca_password_credential | bool
+
+- name: Write the configuration
+  ansible.builtin.copy:
+    content: "{{ __step_ca_config | to_nice_json(indent=2) }}\n"
+    dest: "{{ __step_ca_config_file }}"
+    owner: "{{ step_ca_user }}"
+    group: "{{ step_ca_group }}"
+    # It can hold provisioners' encrypted keys and secrets.
+    mode: "0600"
+  when: not __step_ca_pending | bool
+  notify: Restart step-ca
+
+- name: Write the defaults of the step CLI
+  ansible.builtin.copy:
+    content: "{{ __step_ca_defaults | to_nice_json(indent=2) }}\n"
+    dest: "{{ __step_ca_defaults_file }}"
+    owner: "{{ step_ca_user }}"
+    group: "{{ step_ca_group }}"
+    mode: "0644"
+  when: not __step_ca_pending | bool
+
+- name: Write the service
+  ansible.builtin.template:
+    src: step-ca.service.j2
+    dest: /etc/systemd/system/step-ca.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart step-ca
+
+- name: Start step-ca at boot
+  ansible.builtin.systemd_service:
+    name: step-ca
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not __step_ca_pending | bool
+
+- name: Apply the changes
+  ansible.builtin.meta: flush_handlers
+
+# systemd starts it without waiting for it to listen, so a wrong password or a
+# broken configuration only shows here.
+- name: Check that step-ca answers
+  ansible.builtin.uri:
+    url: "https://{{ __step_ca_health_host }}:{{ __step_ca_port }}/health"
+    # Its names needn't include the address it listens on.
+    validate_certs: false
+    return_content: true
+  register: __step_ca_health
+  until: __step_ca_health is succeeded and __step_ca_health['json']['status'] | default('') == 'ok'
+  retries: 15
+  delay: 2
+  when: not ansible_check_mode

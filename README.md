@@ -48,6 +48,7 @@ ansible-galaxy collection install git+https://github.com/pypb/ansible-collection
 | [`pypb.homelab.haproxy_geoip`](roles/haproxy_geoip/README.md) | Lists of countries' IP prefixes for HAProxy ACLs, from DB-IP, with a timer that keeps them up to date and keeps the last good prefixes when a download fails | Debian 13, Ubuntu 24.04 and 26.04 |
 | [`pypb.homelab.lego`](roles/lego/README.md) | Certificates from Let's Encrypt or another ACME server with lego and DNS-01, including wildcards, renewed by a systemd timer, with hooks when one changes | Debian 13, Ubuntu 24.04 and 26.04 |
 | [`pypb.homelab.unbound`](roles/unbound/README.md) | The Unbound DNS resolver, with its configuration and the files it refers to, checked with `unbound-checkconf` before they replace the running configuration, and reloaded keeping the cache | Debian 13, Ubuntu 24.04 and 26.04 |
+| [`pypb.homelab.step_ca`](roles/step_ca/README.md) | Smallstep step-ca as a private CA, run by systemd as its own user as in Smallstep's production guide, with its configuration and certificates, and optionally the key's password in a systemd credential encrypted with the TPM | Debian 13, Ubuntu 24.04 and 26.04 |
 | [`pypb.homelab.docker_traefik`](roles/docker_traefik/README.md) | Traefik with Docker Compose, with its static configuration and files of dynamic configuration that it reloads by itself, and rotation of its log files | Debian 13, Ubuntu 24.04 and 26.04 |
 | [`pypb.homelab.ocfs2`](roles/ocfs2/README.md) | Sets up the OCFS2 cluster file system with the o2cb cluster stack, its kernel module, fencing and the mounts | Debian 13, Ubuntu 24.04 and 26.04 |
 | [`pypb.homelab.routeros_config`](roles/routeros_config/README.md) | MikroTik RouterOS configuration as code: numbered steps merged from any number of inventory variables and applied through the API, switch ports described once, SSH keys, an export before and an encrypted backup after a change | RouterOS 7 |
@@ -85,6 +86,7 @@ The phases run in this order, and the roles within a phase in the order shown:
 | firewall | `server_hardening` | `pypb.homelab.server_hardening` | `site_server_hardening` |
 | services | `powerdns` | `powerdns.pdns` | `site_powerdns` |
 | services | `unbound` | `pypb.homelab.unbound` | `site_unbound` |
+| services | `step_ca` | `pypb.homelab.step_ca` | `site_step_ca` |
 | services | `docker` | `geerlingguy.docker` | `site_docker` |
 | services | `lego` | `pypb.homelab.lego` | `site_lego` |
 | services | `haproxy_geoip` | `pypb.homelab.haproxy_geoip` | `site_haproxy_geoip` |

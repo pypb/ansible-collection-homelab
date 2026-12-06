@@ -1,0 +1,63 @@
+---
+- name: Verify the CA
+  hosts: targets
+  gather_facts: false
+  tasks:
+    - name: Check the CA's health against the root
+      ansible.builtin.command:
+        argv: [step, ca, health]
+      environment:
+        STEPPATH: /etc/step-ca
+      register: __molecule_health
+      changed_when: false
+
+    - name: List the provisioners
+      ansible.builtin.command:
+        argv: [step, ca, provisioner, list]
+      environment:
+        STEPPATH: /etc/step-ca
+      register: __molecule_provisioners
+      changed_when: false
+
+    - name: Check the ACME provisioner was taken over
+      ansible.builtin.assert:
+        that:
+          - __molecule_health['stdout'] == 'ok'
+          - __molecule_provisioners['stdout'] | from_json | selectattr('type', 'eq', 'ACME') | list | length == 1
+
+    - name: Read the service's account
+      ansible.builtin.command:
+        argv: [systemctl, show, step-ca, --property=User, --property=ActiveState, --property=UnitFileState]
+      register: __molecule_service
+      changed_when: false
+
+    - name: Check step-ca runs as step and starts at boot
+      ansible.builtin.assert:
+        that:
+          - "'User=step' in __molecule_service['stdout_lines']"
+          - "'ActiveState=active' in __molecule_service['stdout_lines']"
+          - "'UnitFileState=enabled' in __molecule_service['stdout_lines']"
+
+    - name: Read the configuration
+      ansible.builtin.slurp:
+        src: /etc/step-ca/config/ca.json
+      register: __molecule_config
+
+    - name: Check the paths point into /etc/step-ca
+      ansible.builtin.assert:
+        that:
+          - __molecule_ca_json['root'] == '/etc/step-ca/certs/root_ca.crt'
+          - __molecule_ca_json['crt'] == '/etc/step-ca/certs/intermediate_ca.crt'
+          - __molecule_ca_json['key'] == '/etc/step-ca/secrets/intermediate_ca_key'
+          - __molecule_ca_json['db']['dataSource'] == '/etc/step-ca/db'
+      vars:
+        __molecule_ca_json: "{{ __molecule_config['content'] | b64decode | from_json }}"
+
+    - name: Find the password file
+      ansible.builtin.stat:
+        path: /etc/step-ca/password.txt
+      register: __molecule_password
+
+    - name: Check the password file is only there without the credential
+      ansible.builtin.assert:
+        that: __molecule_password['stat']['exists'] != (__molecule_by_hand | default(false) | bool)
