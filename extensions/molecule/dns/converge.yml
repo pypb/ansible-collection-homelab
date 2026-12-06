@@ -23,6 +23,8 @@
             access-control: 127.0.0.0/8 allow
             do-not-query-localhost: no
             domain-insecure: example.test
+            # Unbound answers for test. itself unless told not to.
+            local-zone: "test." nodefault
       zones: |
         forward-zone:
             name: "example.test."
