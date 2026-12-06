@@ -80,6 +80,7 @@ jobs:
           - unbound
           - dns
           - lego
+          - step_ca
           - docker_traefik
           - routeros_config
           - site

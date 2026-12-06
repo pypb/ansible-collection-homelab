@@ -1,0 +1,67 @@
+---
+- name: Create test environment
+  hosts: molecule-host
+  gather_facts: false
+  vars_files:
+    - vars/environment.yml
+  tasks:
+    # The image runs "step ca init" on its first start, with an ACME
+    # provisioner, then the CA.
+    - name: Start a CA from step ca init
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - --detach
+          - --name={{ __molecule_ca }}
+          - --env=DOCKER_STEPCA_INIT_NAME=Molecule
+          - --env=DOCKER_STEPCA_INIT_DNS_NAMES=localhost,ca.example.test
+          - --env=DOCKER_STEPCA_INIT_ACME=true
+          - "{{ __molecule_ca_image }}"
+      changed_when: true
+
+    - name: Wait for the CA to initialise
+      ansible.builtin.command:
+        argv: [docker, exec, "{{ __molecule_ca }}", step, ca, health, --ca-url, "https://localhost:9000", --root, /home/step/certs/root_ca.crt]
+      register: __molecule_ca_health
+      until: __molecule_ca_health is succeeded
+      retries: 30
+      delay: 1
+      changed_when: false
+
+    # The CLI works with both Docker and Podman. The image build module needs buildx.
+    - name: Build systemd test images
+      ansible.builtin.command:
+        argv:
+          - docker
+          - build
+          - --build-arg
+          - "BASE_IMAGE={{ item['image'] }}"
+          - --tag
+          - "localhost/molecule-{{ item['name'] }}:latest"
+          - --file
+          - "{{ playbook_dir }}/Containerfile"
+          - "{{ playbook_dir }}"
+      loop: "{{ __molecule_platforms }}"
+      loop_control:
+        label: "{{ item['name'] }}"
+      changed_when: false
+
+    - name: Start systemd test containers
+      community.docker.docker_container:
+        name: "{{ item['name'] }}"
+        image: "localhost/molecule-{{ item['name'] }}:latest"
+        hostname: "{{ item['name'] }}"
+        command: /lib/systemd/systemd
+        privileged: true
+        cgroupns_mode: host
+        volumes:
+          - /sys/fs/cgroup:/sys/fs/cgroup:rw
+        tmpfs:
+          - /run
+          - /run/lock
+          - /tmp
+        state: started
+      loop: "{{ __molecule_platforms }}"
+      loop_control:
+        label: "{{ item['name'] }}"

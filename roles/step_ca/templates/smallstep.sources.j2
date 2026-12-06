@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+Types: deb
+URIs: {{ step_ca_repo_url }}
+Suites: debs
+Components: main
+Signed-By: {{ __step_ca_keyring }}

@@ -1,0 +1,23 @@
+---
+- name: Read the CA
+  ansible.builtin.import_playbook: read_pki.yml
+
+- name: Converge a CA
+  hosts: targets
+  gather_facts: false
+  vars:
+    __molecule_pki: "{{ hostvars['molecule-host']['__molecule_pki'] }}"
+  tasks:
+    - name: Set up step-ca
+      ansible.builtin.include_role:
+        name: pypb.homelab.step_ca
+      vars:
+        # As it is, with the paths of the old directory.
+        step_ca_config: "{{ __molecule_pki['config/ca.json'] | from_json }}"
+        step_ca_defaults: "{{ __molecule_pki['config/defaults.json'] | from_json }}"
+        step_ca_root_cert: "{{ __molecule_pki['certs/root_ca.crt'] }}"
+        step_ca_intermediate_cert: "{{ __molecule_pki['certs/intermediate_ca.crt'] }}"
+        step_ca_intermediate_key: "{{ '' if __molecule_by_hand | default(false) | bool else __molecule_pki['secrets/intermediate_ca_key'] }}"
+        step_ca_password: "{{ '' if __molecule_by_hand | default(false) | bool else __molecule_pki['secrets/password'] }}"
+        step_ca_password_credential: "{{ __molecule_by_hand | default(false) | bool }}"
+        step_ca_password_credential_tpm: false

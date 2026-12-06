@@ -1,0 +1,64 @@
+---
+# Packages to install from Smallstep's repository.
+step_ca_packages:
+  - step-cli
+  - step-ca
+
+# Smallstep's apt repository and the key that signs it, as in Smallstep's
+# installation instructions. False leaves the repository to something else.
+step_ca_repo: true
+step_ca_repo_url: https://packages.smallstep.com/stable/debian
+step_ca_repo_key_url: https://packages.smallstep.com/keys/apt/repo-signing-key.gpg
+
+# The system account step-ca runs as, and its directory, which is STEPPATH:
+# config/, certs/, secrets/, templates/ and db/ are under it.
+step_ca_user: step
+step_ca_group: step
+step_ca_path: /etc/step-ca
+
+# The CA's configuration, config/ca.json, as a dict. The role sets root, crt,
+# key and db.dataSource to the files it writes, whatever this has, so a
+# ca.json from "step ca init" can be used as it is.
+step_ca_config: {}
+
+# config/defaults.json, which the step CLI on the host reads, as a dict, such
+# as ca-url and fingerprint. The role sets ca-config and root.
+step_ca_defaults: {}
+
+# The root and intermediate certificates, in PEM. The root's key isn't needed:
+# keep it off the host.
+step_ca_root_cert: ""
+step_ca_intermediate_cert: ""
+
+# The intermediate's private key, in PEM, encrypted with the password. Empty
+# leaves secrets/intermediate_ca_key as it is, which then has to exist, so the
+# key never has to be in the inventory.
+step_ca_intermediate_key: ""
+
+# The password of the intermediate's key, and of any other key the
+# configuration uses, written to password.txt. Empty leaves password.txt as it
+# is, which then has to exist. Not used with step_ca_password_credential.
+step_ca_password: ""
+
+# Read the password from an encrypted systemd credential instead of
+# password.txt, which is then removed. The role never writes the credential.
+# Create it on the host, as root:
+#   systemd-creds encrypt --with-key=host+tpm2 --tpm2-pcrs= \
+#     --name=step-ca-password /etc/step-ca/password.txt \
+#     /etc/credstore.encrypted/step-ca-password.cred
+# It can only be decrypted on this host, so backups of it are safe, but keep
+# the password elsewhere too: the credential is lost with the TPM.
+step_ca_password_credential: false
+step_ca_password_credential_path: /etc/credstore.encrypted/step-ca-password.cred
+# Check that the host has a TPM. Only false for a credential encrypted with
+# --with-key=host, which anyone with the disk can decrypt, such as in tests.
+step_ca_password_credential_tpm: true
+# The TPM libraries systemd-creds needs, which nothing else installs.
+step_ca_tpm_packages:
+  - libtss2-rc0t64
+
+# More files under step_ca_path, as a dict of relative path and content, such
+# as templates or SSH CA keys. Written owned by step_ca_user, 0600, in
+# directories that are created when missing. An entry removed here leaves its
+# file behind.
+step_ca_files: {}

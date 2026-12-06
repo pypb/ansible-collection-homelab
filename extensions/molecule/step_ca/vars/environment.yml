@@ -1,0 +1,12 @@
+---
+# A CA that "step ca init" makes in Smallstep's image, for the targets to take
+# over. Test values only.
+__molecule_ca: molecule-step-ca-init
+__molecule_ca_image: docker.io/smallstep/step-ca:0.28.4
+__molecule_platforms:
+  - name: step-ca-debian13
+    image: docker.io/library/debian:13
+  - name: step-ca-ubuntu2404
+    image: docker.io/library/ubuntu:24.04
+  - name: step-ca-ubuntu2604
+    image: docker.io/library/ubuntu:26.04

@@ -1,0 +1,111 @@
+---
+argument_specs:
+  main:
+    short_description: Sets up Smallstep step-ca as a private certificate authority.
+    description:
+      - Installs step-ca and the step CLI from Smallstep's apt repository.
+      - Runs step-ca as a systemd service under its own account, with its files in O(step_ca_path), as in Smallstep's production guide.
+      - Writes C(ca.json), C(defaults.json), the root and intermediate certificates and, optionally, the intermediate key and the password.
+      - Can read the password from a systemd credential encrypted with the host's TPM instead of a file.
+      - Restarts step-ca after a change and checks that it answers.
+    author:
+      - pypb
+    options:
+      step_ca_packages:
+        type: list
+        elements: str
+        default: [step-cli, step-ca]
+        description: Packages to install.
+      step_ca_repo:
+        type: bool
+        default: true
+        description: Add Smallstep's apt repository. False leaves it to something else.
+      step_ca_repo_url:
+        type: str
+        default: https://packages.smallstep.com/stable/debian
+        description: URL of Smallstep's apt repository.
+      step_ca_repo_key_url:
+        type: str
+        default: https://packages.smallstep.com/keys/apt/repo-signing-key.gpg
+        description: URL of the key that signs the repository, written to C(/etc/apt/keyrings/smallstep.asc).
+      step_ca_user:
+        type: str
+        default: step
+        description: The system account step-ca runs as. Its home is O(step_ca_path).
+      step_ca_group:
+        type: str
+        default: step
+        description: The group of O(step_ca_user).
+      step_ca_path:
+        type: path
+        default: /etc/step-ca
+        description:
+          - step-ca's directory, its C(STEPPATH), with C(config/), C(certs/), C(secrets/) and C(db/).
+      step_ca_config:
+        type: dict
+        required: true
+        description:
+          - The CA's configuration, C(config/ca.json), as a dict.
+          - The role sets C(root), C(crt), C(key) and C(db.dataSource) to the files it writes, whatever this has, so a
+            C(ca.json) from C(step ca init) can be used as it is.
+          - Other paths in it, such as SSH keys and templates, must be under O(step_ca_path).
+      step_ca_defaults:
+        type: dict
+        default: {}
+        description:
+          - C(config/defaults.json), which the step CLI on the host reads, as a dict, such as C(ca-url) and C(fingerprint).
+          - The role sets C(ca-config) and C(root).
+      step_ca_root_cert:
+        type: str
+        required: true
+        description: The root certificate, in PEM. Its key isn't needed on the host.
+      step_ca_intermediate_cert:
+        type: str
+        required: true
+        description: The intermediate certificate, in PEM, signed by the root.
+      step_ca_intermediate_key:
+        type: str
+        default: ""
+        no_log: true
+        description:
+          - The intermediate's private key, in PEM, encrypted with the password.
+          - Empty leaves C(secrets/intermediate_ca_key) as it is, which then has to exist.
+      step_ca_password:
+        type: str
+        default: ""
+        no_log: true
+        description:
+          - The password of the intermediate key, written to C(password.txt).
+          - Empty leaves C(password.txt) as it is, which then has to exist.
+          - Not used with O(step_ca_password_credential).
+      step_ca_password_credential:
+        type: bool
+        default: false
+        description:
+          - Read the password from an encrypted systemd credential, which systemd decrypts into memory for the service,
+            instead of C(password.txt), which is then removed.
+          - The role never writes the credential. Create it on the host with C(systemd-creds encrypt --with-key=host+tpm2
+            --tpm2-pcrs= --name=step-ca-password).
+      step_ca_password_credential_path:
+        type: path
+        default: /etc/credstore.encrypted/step-ca-password.cred
+        description: The encrypted credential with the password.
+      step_ca_password_credential_tpm:
+        type: bool
+        default: true
+        description:
+          - Check that the host has a TPM, and install the libraries systemd-creds needs to use it.
+          - Only false for a credential encrypted without one, such as in tests.
+      step_ca_tpm_packages:
+        type: list
+        elements: str
+        default: [libtss2-rc0t64]
+        description: The TPM libraries systemd-creds needs, which nothing else installs.
+      step_ca_files:
+        type: dict
+        default: {}
+        description:
+          - More files under O(step_ca_path), as a dict of relative path and content, such as templates or SSH CA keys.
+          - Written owned by O(step_ca_user), C(0600), in directories that are created when missing.
+          - Paths have no C(..), aren't in C(config) or C(db), and aren't C(password.txt) or a file the role writes itself.
+          - An entry removed from the dict leaves its file behind.
