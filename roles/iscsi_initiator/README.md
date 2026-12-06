@@ -66,7 +66,9 @@ For any other, use `ansible.posix.mount` with the `_netdev` option.
   iscsid, which doesn't end existing sessions, and new logins use the new name.
 - **multipathd:** with one path to each disk, multipathd claims the disks and adds
   nothing, so the default stops it. Set `iscsi_initiator_multipathd: true` with
-  several paths, and mount the `/dev/mapper` devices.
+  several paths, and mount the `/dev/mapper` devices. On Ubuntu, also take
+  `multipath-tools` out of `server_baseline_ubuntu_purged_packages`, or the
+  `server_baseline` role purges it again.
 - **Disk timeout:** the udev rule applies to disks as they're added, so at the next
   login or boot.
 
