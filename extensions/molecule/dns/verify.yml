@@ -10,16 +10,28 @@
       changed_when: false
 
     # Zone contents aren't managed by the playbook, so the test adds its own.
-    - name: Add a zone
+    - name: Write a zone
+      ansible.builtin.copy:
+        dest: /var/lib/powerdns/example.test.zone
+        content: |
+          $ORIGIN example.test.
+          @ 300 IN SOA ns1.example.test. hostmaster.example.test. 1 3600 600 86400 300
+          @ 300 IN NS ns1.example.test.
+          www 300 IN A 192.0.2.20
+        mode: "0644"
+
+    # load-zone reads names the same way in PowerDNS 4 and 5, unlike
+    # add-record.
+    - name: Load the zone
       ansible.builtin.command:
-        argv: [pdnsutil, create-zone, example.test, ns1.example.test]
+        argv: [pdnsutil, load-zone, example.test, /var/lib/powerdns/example.test.zone]
         creates: /var/lib/powerdns/.molecule-zone
 
-    - name: Add a record
+    # PowerDNS only sees a zone added outside its API when its zone cache is
+    # refreshed.
+    - name: Refresh the zone cache of PowerDNS
       ansible.builtin.shell:
-        cmd: >-
-          pdnsutil add-record example.test www A 300 192.0.2.20
-          && touch /var/lib/powerdns/.molecule-zone
+        cmd: pdns_control rediscover && touch /var/lib/powerdns/.molecule-zone
         creates: /var/lib/powerdns/.molecule-zone
 
     - name: Ask PowerDNS for the record
