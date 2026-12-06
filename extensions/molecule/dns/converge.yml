@@ -1,0 +1,29 @@
+---
+# PowerDNS and Unbound on the same host, PowerDNS on port 5300 of the
+# loopback and Unbound sending it the zone example.test.
+- name: Converge
+  ansible.builtin.import_playbook: pypb.homelab.dns
+  vars:
+    dns_authoritative_hosts: targets
+    dns_resolver_hosts: targets
+    pdns_config:
+      local-address: 127.0.0.1
+      local-port: 5300
+      primary: true
+    pdns_backends:
+      gsqlite3:
+        database: /var/lib/powerdns/pdns.sqlite3
+    pdns_sqlite_databases_locations:
+      - /var/lib/powerdns/pdns.sqlite3
+    unbound_interfaces:
+      - 127.0.0.1
+    unbound_config:
+      server: |
+        server:
+            access-control: 127.0.0.0/8 allow
+            do-not-query-localhost: no
+            domain-insecure: example.test
+      zones: |
+        forward-zone:
+            name: "example.test."
+            forward-addr: 127.0.0.1@5300

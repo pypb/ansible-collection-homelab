@@ -1,0 +1,36 @@
+---
+# Authoritative DNS with PowerDNS, and resolvers with Unbound. Either can run
+# alone, on the same hosts or on others: the resolvers send the zones they
+# don't resolve themselves to the authoritative servers wherever their
+# configuration says.
+#
+# PowerDNS is set up with powerdns.pdns, the PowerDNS project's own role, from
+# requirements.yml. It's included rather than imported, so it only has to be
+# installed when there are authoritative hosts.
+
+- name: Authoritative DNS
+  hosts: "{{ dns_authoritative_hosts | default('powerdns') }}"
+  become: true
+  tags:
+    - powerdns
+  tasks:
+    - name: Set up PowerDNS
+      ansible.builtin.include_role:
+        name: powerdns.pdns
+        apply:
+          tags:
+            - powerdns
+
+# After the authoritative servers, which the resolvers send their zones to.
+- name: Resolvers
+  hosts: "{{ dns_resolver_hosts | default('unbound') }}"
+  become: true
+  tags:
+    - unbound
+  tasks:
+    - name: Set up Unbound
+      ansible.builtin.include_role:
+        name: pypb.homelab.unbound
+        apply:
+          tags:
+            - unbound

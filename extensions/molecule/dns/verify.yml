@@ -1,0 +1,41 @@
+---
+- name: Verify the authoritative server and the resolver
+  hosts: targets
+  gather_facts: false
+  tasks:
+    # Fails when the table isn't there.
+    - name: Check powerdns.pdns loaded the schema into the database
+      ansible.builtin.command:
+        argv: [sqlite3, /var/lib/powerdns/pdns.sqlite3, "SELECT count(*) FROM domains"]
+      changed_when: false
+
+    # Zone contents aren't managed by the playbook, so the test adds its own.
+    - name: Add a zone
+      ansible.builtin.command:
+        argv: [pdnsutil, create-zone, example.test, ns1.example.test]
+        creates: /var/lib/powerdns/.molecule-zone
+
+    - name: Add a record
+      ansible.builtin.shell:
+        cmd: >-
+          pdnsutil add-record example.test www A 300 192.0.2.20
+          && touch /var/lib/powerdns/.molecule-zone
+        creates: /var/lib/powerdns/.molecule-zone
+
+    - name: Ask PowerDNS for the record
+      ansible.builtin.command:
+        argv: [dig, +norecurse, -p, "5300", "@127.0.0.1", www.example.test, A]
+      register: __molecule_auth
+      changed_when: false
+      retries: 5
+      delay: 2
+      until: "__molecule_auth['stdout'] is search('flags: qr aa')"
+
+    - name: Ask Unbound for the record
+      ansible.builtin.command:
+        argv: [dig, +short, "@127.0.0.1", www.example.test, A]
+      register: __molecule_resolved
+      changed_when: false
+      retries: 5
+      delay: 2
+      until: __molecule_resolved['stdout'] == '192.0.2.20'

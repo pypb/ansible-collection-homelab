@@ -161,6 +161,28 @@
   tags:
     - services
   tasks:
+    # The authoritative DNS server before the resolver, which sends zones to
+    # it.
+    - name: Set up PowerDNS
+      ansible.builtin.include_role:
+        name: powerdns.pdns
+        apply:
+          tags:
+            - powerdns
+      tags:
+        - powerdns
+      when: site_powerdns | default(false) | bool
+
+    - name: Set up Unbound
+      ansible.builtin.include_role:
+        name: pypb.homelab.unbound
+        apply:
+          tags:
+            - unbound
+      tags:
+        - unbound
+      when: site_unbound | default(false) | bool
+
     - name: Set up Docker
       ansible.builtin.include_role:
         name: geerlingguy.docker

@@ -1,0 +1,34 @@
+---
+# Packages to install. dns-root-data has the root hints and the trust anchor
+# the distribution's unit keeps up to date.
+unbound_packages:
+  - unbound
+  - dns-root-data
+
+# Addresses Unbound listens on, each an address or address@port. Empty keeps
+# Unbound's default, localhost only. Unbound restarts when they change, since
+# it can't open new ports below 1024 on a reload.
+unbound_interfaces: []
+
+# Unbound's configuration, as a dict of name and text. The text is clauses of
+# unbound.conf, with their headers, such as server:, forward-zone: or rpz:.
+# They are written in name order to one file, checked with unbound-checkconf
+# before it's written.
+unbound_config: {}
+
+# Files the configuration refers to, such as RPZ zone files, as a dict of path
+# relative to /etc/unbound and content. Written root:unbound 0640, before the
+# configuration is checked. An entry removed here leaves its file behind.
+unbound_files: {}
+
+# Validate DNSSEC with the root trust anchor the distribution's unit keeps up
+# to date in /var/lib/unbound/root.key.
+unbound_trust_anchor: true
+
+# Where unbound-control connects, a Unix socket or an address. The role
+# reloads Unbound through it, keeping the cache.
+unbound_control_interface: /run/unbound.ctl
+
+# Remove the other .conf files in /etc/unbound/unbound.conf.d, such as the
+# distribution's, so that only this role's configuration is read.
+unbound_purge_conf_d: true

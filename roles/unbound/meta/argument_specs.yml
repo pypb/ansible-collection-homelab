@@ -1,0 +1,56 @@
+---
+argument_specs:
+  main:
+    short_description: Sets up the Unbound DNS resolver.
+    description:
+      - Installs Unbound and writes its configuration to C(/etc/unbound/unbound.conf.d).
+      - Each file is checked with C(unbound-checkconf) before it's written, so a broken one never replaces the running one.
+      - Unbound reloads after a change and keeps its cache, or restarts when the interfaces change.
+      - Removes the other C(.conf) files in C(/etc/unbound/unbound.conf.d), such as the distribution's, unless C(unbound_purge_conf_d) is false.
+    author:
+      - pypb
+    options:
+      unbound_packages:
+        type: list
+        elements: str
+        default: [unbound, dns-root-data]
+        description: Packages to install. C(dns-root-data) has the root hints and the root trust anchor.
+      unbound_interfaces:
+        type: list
+        elements: str
+        default: []
+        description:
+          - Addresses Unbound listens on, each an address or C(address@port).
+          - Empty keeps Unbound's default, localhost only.
+          - Unbound restarts when they change, since it can't open new ports below 1024 on a reload.
+      unbound_config:
+        type: dict
+        default: {}
+        description:
+          - Unbound's configuration, as a dict of name and text.
+          - The text is clauses of C(unbound.conf), with their headers, such as C(server:), C(forward-zone:), C(view:)
+            or C(rpz:).
+          - The texts are written in name order to C(/etc/unbound/unbound.conf.d/ansible.conf), after the trust anchor and
+            C(remote-control:) clauses the role writes.
+      unbound_files:
+        type: dict
+        default: {}
+        description:
+          - Files the configuration refers to, such as RPZ zone files, as a dict of path relative to C(/etc/unbound) and content.
+          - Written C(root:unbound) C(0640) before the configuration, in directories that are created when missing.
+          - Paths have no C(..) and aren't C(unbound.conf) or in C(unbound.conf.d).
+          - An entry removed from the dict leaves its file behind.
+      unbound_trust_anchor:
+        type: bool
+        default: true
+        description: Validate DNSSEC with the root trust anchor that the distribution's unit keeps up to date in C(/var/lib/unbound/root.key).
+      unbound_control_interface:
+        type: str
+        default: /run/unbound.ctl
+        description:
+          - Where C(unbound-control) connects, a Unix socket path or an address.
+          - The role reloads Unbound through it.
+      unbound_purge_conf_d:
+        type: bool
+        default: true
+        description: Remove the other C(.conf) files in C(/etc/unbound/unbound.conf.d), so that only this role's configuration is read.

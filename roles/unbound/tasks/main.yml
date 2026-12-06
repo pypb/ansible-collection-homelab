@@ -1,0 +1,137 @@
+---
+- name: Gather required facts
+  ansible.builtin.setup:
+    gather_subset: min
+  when: "'os_family' not in ansible_facts"
+
+- name: Validate the settings
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] == 'Debian'
+      - unbound_interfaces is sequence and unbound_interfaces is not string
+      - unbound_interfaces | map('string') | reject('match', '^[A-Za-z0-9_.:%-]+(@[0-9]+)?$') | length == 0
+      - unbound_config is mapping
+      - unbound_config.values() | reject('string') | length == 0
+      - unbound_files is mapping
+      - unbound_files.values() | reject('string') | length == 0
+      - unbound_files.keys() | reject('match', '^[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$') | length == 0
+      - unbound_files.keys() | select('search', '(^|/)\.\.(/|$)') | length == 0
+      - unbound_files.keys() | select('match', '^(unbound\.conf(\.d)?)(/|$)') | length == 0
+      - unbound_control_interface is string and unbound_control_interface is not search('\s')
+    fail_msg: >-
+      This role supports Debian and Ubuntu only. unbound_interfaces takes a list of
+      addresses, each with an optional @port. unbound_config takes a dict of name and
+      text. unbound_files takes a dict of path relative to /etc/unbound and content;
+      the path has no .. and is not unbound.conf or in unbound.conf.d.
+      unbound_control_interface is a socket path or an address.
+    quiet: true
+
+- name: Install Unbound
+  ansible.builtin.apt:
+    name: "{{ unbound_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  register: __unbound_install
+
+- name: Configure Unbound
+  when: not __unbound_pending | bool
+  block:
+    - name: Create the directories of the files
+      ansible.builtin.file:
+        path: "/etc/unbound/{{ __unbound_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      loop: "{{ unbound_files.keys() | map('dirname') | select | unique | sort }}"
+      loop_control:
+        loop_var: __unbound_dir
+
+    # Before the configuration, which refers to them. Unbound reads them again
+    # on a reload, as its own user.
+    - name: Write the files the configuration refers to
+      ansible.builtin.copy:
+        content: "{{ __unbound_file['value'] }}"
+        dest: "/etc/unbound/{{ __unbound_file['key'] }}"
+        owner: root
+        group: unbound
+        mode: "0640"
+      loop: "{{ unbound_files | dict2items | sort(attribute='key') }}"
+      loop_control:
+        loop_var: __unbound_file
+        label: "{{ __unbound_file['key'] }}"
+      notify: Reload Unbound
+
+    # A broken configuration is never written, so Unbound keeps running on
+    # the last good one.
+    - name: Write the interfaces
+      ansible.builtin.template:
+        src: interfaces.conf.j2
+        dest: "{{ __unbound_interfaces_file }}"
+        owner: root
+        group: unbound
+        mode: "0640"
+        validate: unbound-checkconf %s
+      when: unbound_interfaces | length > 0
+      register: __unbound_interfaces_written
+      notify: Restart Unbound
+
+    - name: Remove the interfaces
+      ansible.builtin.file:
+        path: "{{ __unbound_interfaces_file }}"
+        state: absent
+      when: unbound_interfaces | length == 0
+      register: __unbound_interfaces_removed
+      notify: Restart Unbound
+
+    - name: Write the configuration
+      ansible.builtin.template:
+        src: ansible.conf.j2
+        dest: "{{ __unbound_config_file }}"
+        owner: root
+        group: unbound
+        mode: "0640"
+        validate: unbound-checkconf %s
+      register: __unbound_config_written
+      notify: Reload Unbound
+
+    - name: Find the other configuration files
+      ansible.builtin.find:
+        paths: "{{ __unbound_conf_d }}"
+        patterns: "*.conf"
+        excludes:
+          - "{{ __unbound_config_file | basename }}"
+          - "{{ __unbound_interfaces_file | basename }}"
+      register: __unbound_other_files
+      when: unbound_purge_conf_d | bool
+
+    # They can hold interfaces too, so Unbound restarts.
+    - name: Remove the other configuration files
+      ansible.builtin.file:
+        path: "{{ __unbound_other_file }}"
+        state: absent
+      loop: "{{ __unbound_other_files['files'] | default([]) | map(attribute='path') | sort }}"
+      loop_control:
+        loop_var: __unbound_other_file
+      register: __unbound_other_removed
+      notify: Restart Unbound
+
+    # Each file was checked on its own as it was written. This checks them
+    # together, with whatever else unbound.conf includes, before Unbound loads
+    # them.
+    - name: Check the whole configuration
+      ansible.builtin.command:
+        argv: [unbound-checkconf]
+      changed_when: false
+      when: >-
+        __unbound_interfaces_written is changed
+        or __unbound_interfaces_removed is changed
+        or __unbound_config_written is changed
+        or __unbound_other_removed is changed
+
+    - name: Start Unbound at boot
+      ansible.builtin.systemd_service:
+        name: unbound
+        enabled: true
+        state: started
