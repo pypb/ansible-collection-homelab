@@ -1,0 +1,9 @@
+---
+- name: Prepare hosts like a server
+  hosts: targets
+  gather_facts: false
+  tasks:
+    - name: Install dig
+      ansible.builtin.apt:
+        name: bind9-dnsutils
+        update_cache: true

@@ -1,0 +1,20 @@
+---
+# Unbound opens its ports again as its own user on a reload, so it can't open
+# new ones below 1024 then. It also reads the TLS key and certificate only when
+# it starts.
+- name: Restart Unbound
+  ansible.builtin.systemd_service:
+    name: unbound
+    state: restarted
+  when: not __unbound_pending | bool
+
+# Keeps the cache, unless a change to its size or the threads rules it out.
+- name: Reload Unbound
+  ansible.builtin.command:
+    argv: [unbound-control, reload_keep_cache]
+  changed_when: true
+  when:
+    - not __unbound_pending | bool
+    - __unbound_interfaces_written is not changed
+    - __unbound_interfaces_removed is not changed
+    - __unbound_other_removed is not changed

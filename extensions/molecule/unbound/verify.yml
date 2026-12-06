@@ -1,0 +1,110 @@
+---
+- name: Verify the resolver
+  hosts: targets
+  gather_facts: false
+  tasks:
+    - name: Look up a name from local-data, on the second interface
+      ansible.builtin.command:
+        argv: [dig, +short, -p, "5353", "@127.0.0.1", host.example.test, A]
+      register: __molecule_local
+      changed_when: false
+      retries: 5
+      delay: 2
+      until: __molecule_local['stdout'] == '192.0.2.10'
+
+    - name: Look up a name the RPZ zone from unbound_files blocks
+      ansible.builtin.command:
+        argv: [dig, "@127.0.0.1", blocked.example.test, A]
+      register: __molecule_blocked
+      changed_when: false
+
+    - name: Check the name is blocked
+      ansible.builtin.assert:
+        that: "__molecule_blocked['stdout'] is search('status: NXDOMAIN')"
+
+    - name: Find the configuration files
+      ansible.builtin.find:
+        paths: /etc/unbound/unbound.conf.d
+        patterns: "*.conf"
+      register: __molecule_conf_d
+
+    - name: Check only the role's files are left
+      ansible.builtin.assert:
+        that: >-
+          __molecule_conf_d['files'] | map(attribute='path') | map('basename') | sort
+          == ['ansible-interfaces.conf', 'ansible.conf']
+
+    - name: Check unbound-control reaches Unbound
+      ansible.builtin.command:
+        argv: [unbound-control, status]
+      changed_when: false
+
+    - name: Read whether Unbound starts at boot
+      ansible.builtin.command:
+        argv: [systemctl, is-enabled, unbound]
+      changed_when: false
+
+    - name: Read the configuration before a broken change
+      ansible.builtin.slurp:
+        src: /etc/unbound/unbound.conf.d/ansible.conf
+      register: __molecule_before
+
+    - name: Try a broken configuration
+      block:
+        - name: Set up Unbound with an unknown option
+          ansible.builtin.include_role:
+            name: pypb.homelab.unbound
+          vars:
+            unbound_interfaces:
+              - 127.0.0.1
+              - 127.0.0.1@5353
+            unbound_config:
+              local: |
+                server:
+                    no-such-option: yes
+      rescue:
+        - name: Note the failure
+          ansible.builtin.set_fact:
+            __molecule_rejected: true
+
+    - name: Read the configuration after the broken change
+      ansible.builtin.slurp:
+        src: /etc/unbound/unbound.conf.d/ansible.conf
+      register: __molecule_after
+
+    - name: Look up the name after the broken change
+      ansible.builtin.command:
+        argv: [dig, +short, "@127.0.0.1", host.example.test, A]
+      register: __molecule_local_after
+      changed_when: false
+
+    - name: Check the broken configuration was rejected and Unbound kept running
+      ansible.builtin.assert:
+        that:
+          - __molecule_rejected | default(false)
+          - __molecule_after['content'] == __molecule_before['content']
+          - __molecule_local_after['stdout'] == '192.0.2.10'
+
+    - name: Move Unbound to another port
+      ansible.builtin.include_role:
+        name: pypb.homelab.unbound
+      vars:
+        unbound_interfaces:
+          - 127.0.0.1@5354
+        unbound_config:
+          local: |
+            server:
+                access-control: 127.0.0.0/8 allow
+                local-data: "host.example.test. A 192.0.2.10"
+
+    - name: Run the restart
+      ansible.builtin.meta: flush_handlers
+
+    - name: Look up the name on the new port
+      ansible.builtin.command:
+        argv: [dig, +short, -p, "5354", "@127.0.0.1", host.example.test, A]
+      register: __molecule_moved
+      changed_when: false
+      retries: 5
+      delay: 2
+      until: __molecule_moved['stdout'] == '192.0.2.10'

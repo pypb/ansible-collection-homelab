@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+{% if unbound_trust_anchor | bool %}
+
+server:
+    auto-trust-anchor-file: "/var/lib/unbound/root.key"
+{% endif %}
+
+remote-control:
+    control-enable: yes
+    control-interface: {{ unbound_control_interface }}
+{% for __name, __text in unbound_config | dictsort %}
+
+# {{ __name }}
+{{ __text | trim }}
+{% endfor %}

@@ -1,0 +1,53 @@
+---
+- name: Verify the authoritative server and the resolver
+  hosts: targets
+  gather_facts: false
+  tasks:
+    # Fails when the table isn't there.
+    - name: Check powerdns.pdns loaded the schema into the database
+      ansible.builtin.command:
+        argv: [sqlite3, /var/lib/powerdns/pdns.sqlite3, "SELECT count(*) FROM domains"]
+      changed_when: false
+
+    # Zone contents aren't managed by the playbook, so the test adds its own.
+    - name: Write a zone
+      ansible.builtin.copy:
+        dest: /var/lib/powerdns/example.test.zone
+        content: |
+          $ORIGIN example.test.
+          @ 300 IN SOA ns1.example.test. hostmaster.example.test. 1 3600 600 86400 300
+          @ 300 IN NS ns1.example.test.
+          www 300 IN A 192.0.2.20
+        mode: "0644"
+
+    # load-zone reads names the same way in PowerDNS 4 and 5, unlike
+    # add-record.
+    - name: Load the zone
+      ansible.builtin.command:
+        argv: [pdnsutil, load-zone, example.test, /var/lib/powerdns/example.test.zone]
+        creates: /var/lib/powerdns/.molecule-zone
+
+    # PowerDNS only sees a zone added outside its API when its zone cache is
+    # refreshed.
+    - name: Refresh the zone cache of PowerDNS
+      ansible.builtin.shell:
+        cmd: pdns_control rediscover && touch /var/lib/powerdns/.molecule-zone
+        creates: /var/lib/powerdns/.molecule-zone
+
+    - name: Ask PowerDNS for the record
+      ansible.builtin.command:
+        argv: [dig, +norecurse, -p, "5300", "@127.0.0.1", www.example.test, A]
+      register: __molecule_auth
+      changed_when: false
+      retries: 5
+      delay: 2
+      until: "__molecule_auth['stdout'] is search('flags: qr aa')"
+
+    - name: Ask Unbound for the record
+      ansible.builtin.command:
+        argv: [dig, +short, "@127.0.0.1", www.example.test, A]
+      register: __molecule_resolved
+      changed_when: false
+      retries: 5
+      delay: 2
+      until: __molecule_resolved['stdout'] == '192.0.2.20'

@@ -1,0 +1,14 @@
+---
+minor_changes:
+  - unbound - new role that sets up the Unbound DNS resolver. It writes the
+    interfaces and the configuration to unbound.conf.d, checked with
+    unbound-checkconf before they're written, and the files the configuration
+    refers to, such as RPZ zone files. Unbound reloads keeping its cache, or
+    restarts when the interfaces change. The other files in unbound.conf.d are
+    removed unless unbound_purge_conf_d is false.
+  - dns - new playbook that sets up authoritative DNS with powerdns.pdns, the
+    PowerDNS project's role, which also creates a sqlite3 database with its
+    schema, then resolvers with unbound, on the same hosts or on others.
+  - site - PowerDNS and Unbound are set up at the start of the services phase,
+    where site_powerdns and site_unbound are true. powerdns.pdns is added to
+    requirements.yml.

@@ -1,0 +1,29 @@
+---
+- name: Converge a resolver
+  hosts: targets
+  gather_facts: false
+  tasks:
+    - name: Set up Unbound
+      ansible.builtin.include_role:
+        name: pypb.homelab.unbound
+      vars:
+        unbound_interfaces:
+          - 127.0.0.1
+          - 127.0.0.1@5353
+        unbound_config:
+          local: |
+            server:
+                access-control: 127.0.0.0/8 allow
+                local-data: "host.example.test. A 192.0.2.10"
+          rpz: |
+            server:
+                module-config: "respip validator iterator"
+            rpz:
+                name: rpz.local
+                zonefile: /etc/unbound/rpz/rpz.local
+        unbound_files:
+          rpz/rpz.local: |
+            $TTL 300
+            @ SOA localhost. hostmaster.example.test. 1 1m 1m 5d 1m
+              NS localhost.
+            blocked.example.test CNAME .

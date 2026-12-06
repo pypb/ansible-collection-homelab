@@ -1,0 +1,8 @@
+---
+__unbound_conf_d: /etc/unbound/unbound.conf.d
+__unbound_config_file: "{{ __unbound_conf_d }}/ansible.conf"
+__unbound_interfaces_file: "{{ __unbound_conf_d }}/ansible-interfaces.conf"
+
+# In check mode, Unbound isn't installed yet on a new host, so its files,
+# commands and service aren't there.
+__unbound_pending: "{{ ansible_check_mode and __unbound_install is changed }}"

@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+
+server:
+{% for __interface in unbound_interfaces %}
+    interface: {{ __interface }}
+{% endfor %}

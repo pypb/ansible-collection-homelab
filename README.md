@@ -10,7 +10,7 @@ Ansible roles and plugins for managing my homelab.
   5.0.0 or newer, [`community.crypto`](https://docs.ansible.com/ansible/latest/collections/community/crypto/)
   3.1.1 or newer and [`community.general`](https://docs.ansible.com/ansible/latest/collections/community/general/)
   9.0.0 or newer, which are installed automatically with this collection
-- For the `site` playbook, the roles and collections in
+- For the `site` and `dns` playbooks, the roles and collections in
   [`requirements.yml`](requirements.yml), which aren't installed automatically:
   `ansible-galaxy install -r requirements.yml`
 
@@ -47,6 +47,7 @@ ansible-galaxy collection install git+https://github.com/pypb/ansible-collection
 | [`pypb.homelab.haproxy`](roles/haproxy/README.md) | HAProxy, with frontends, backends and listen sections, checked with `haproxy -c` before they replace the running configuration | Debian 13, Ubuntu 24.04 and 26.04 |
 | [`pypb.homelab.haproxy_geoip`](roles/haproxy_geoip/README.md) | Lists of countries' IP prefixes for HAProxy ACLs, from DB-IP, with a timer that keeps them up to date and keeps the last good prefixes when a download fails | Debian 13, Ubuntu 24.04 and 26.04 |
 | [`pypb.homelab.lego`](roles/lego/README.md) | Certificates from Let's Encrypt or another ACME server with lego and DNS-01, including wildcards, renewed by a systemd timer, with hooks when one changes | Debian 13, Ubuntu 24.04 and 26.04 |
+| [`pypb.homelab.unbound`](roles/unbound/README.md) | The Unbound DNS resolver, with its configuration and the files it refers to, checked with `unbound-checkconf` before they replace the running configuration, and reloaded keeping the cache | Debian 13, Ubuntu 24.04 and 26.04 |
 | [`pypb.homelab.docker_traefik`](roles/docker_traefik/README.md) | Traefik with Docker Compose, with its static configuration and files of dynamic configuration that it reloads by itself, and rotation of its log files | Debian 13, Ubuntu 24.04 and 26.04 |
 | [`pypb.homelab.ocfs2`](roles/ocfs2/README.md) | Sets up the OCFS2 cluster file system with the o2cb cluster stack, its kernel module, fencing and the mounts | Debian 13, Ubuntu 24.04 and 26.04 |
 | [`pypb.homelab.routeros_config`](roles/routeros_config/README.md) | MikroTik RouterOS configuration as code: numbered steps merged from any number of inventory variables and applied through the API, switch ports described once, SSH keys, an export before and an encrypted backup after a change | RouterOS 7 |
@@ -82,6 +83,8 @@ The phases run in this order, and the roles within a phase in the order shown:
 | firewall | `nftables` | `pypb.homelab.nftables` | `site_nftables` |
 | firewall | `fail2ban` | `pypb.homelab.fail2ban` | `site_fail2ban` |
 | firewall | `server_hardening` | `pypb.homelab.server_hardening` | `site_server_hardening` |
+| services | `powerdns` | `powerdns.pdns` | `site_powerdns` |
+| services | `unbound` | `pypb.homelab.unbound` | `site_unbound` |
 | services | `docker` | `geerlingguy.docker` | `site_docker` |
 | services | `lego` | `pypb.homelab.lego` | `site_lego` |
 | services | `haproxy_geoip` | `pypb.homelab.haproxy_geoip` | `site_haproxy_geoip` |
@@ -95,7 +98,8 @@ The phases run in this order, and the roles within a phase in the order shown:
 Every `site_<role>` variable defaults to false. The order is what the roles need:
 the account Ansible uses exists before sshd limits logins, the certificates before
 the services that use them, the firewall before the services open their ports,
-fail2ban after nftables, which it bans through, the country lists before HAProxy,
+fail2ban after nftables, which it bans through, PowerDNS before Unbound, which
+sends zones to it, the country lists before HAProxy,
 whose configuration refers to them, Traefik and the Zabbix agent after
 Docker.
 
@@ -117,6 +121,32 @@ ansible-playbook pypb.homelab.restic_backup -e restic_backup_hosts=backup_client
 
 The playbook targets the hosts in `restic_backup_hosts`, which defaults to `all`.
 It only acts on hosts where `restic_backup_enable` is true.
+
+| Playbook | Description |
+|---|---|
+| [`pypb.homelab.dns`](playbooks/dns.yml) | Sets up authoritative DNS with PowerDNS, using the project's own role `powerdns.pdns`, then resolvers with `pypb.homelab.unbound` |
+
+```shell
+ansible-playbook pypb.homelab.dns
+ansible-playbook pypb.homelab.dns --tags unbound --limit ns2
+ansible-playbook pypb.homelab.dns -e dns_resolver_hosts=resolvers -e dns_authoritative_hosts=auth
+```
+
+The playbook sets up PowerDNS on the hosts in `dns_authoritative_hosts`, which
+defaults to the `powerdns` group, then Unbound on the hosts in
+`dns_resolver_hosts`, which defaults to the `unbound` group. Each is tagged with
+its name. They can be the same hosts or others, and on the same hosts PowerDNS
+listens on another address or port, so that Unbound answers clients and sends it
+the zones it serves, through a `forward-zone:` or `stub-zone:` in
+`unbound_config`. Configure PowerDNS with the role's own `pdns_*` variables,
+such as `pdns_config` and `pdns_backends`. With the sqlite3 backend, list the
+database in `pdns_sqlite_databases_locations` too, and the role creates it with
+the schema when it doesn't exist. The zones' contents are left to other tools.
+
+`powerdns.pdns` is listed in `requirements.yml`. It's included when it runs, so
+it only has to be installed when there are authoritative hosts. The same roles
+run in the services phase of `pypb.homelab.site`, where `site_powerdns` and
+`site_unbound` are true.
 
 | Playbook | Description |
 |---|---|
@@ -241,6 +271,8 @@ molecule test --scenario-name fail2ban
 molecule test --scenario-name wireguard
 molecule test --scenario-name haproxy
 molecule test --scenario-name haproxy_geoip
+molecule test --scenario-name unbound
+molecule test --scenario-name dns
 molecule test --scenario-name lego
 molecule test --scenario-name docker_traefik
 molecule test --scenario-name routeros_config
@@ -252,7 +284,8 @@ The molecule scenarios need Docker, or Podman with its API socket enabled and
 `DOCKER_HOST` pointing to it, and the `docker` command, which can be Podman's. They also
 need this collection, `ansible.posix`, `community.docker`, `community.crypto` and
 `community.general` on `ANSIBLE_COLLECTIONS_PATH`, and the `site` scenario also
-`community.zabbix`. The `routeros_config` scenario only works out the plan, so it
+`community.zabbix`. The `dns` scenario installs `powerdns.pdns` from git itself.
+The `routeros_config` scenario only works out the plan, so it
 needs no container or device.
 
 Describe each change in a fragment under `changelogs/fragments/`, then generate

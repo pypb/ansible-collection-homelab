@@ -77,6 +77,8 @@ jobs:
           - wireguard
           - haproxy
           - haproxy_geoip
+          - unbound
+          - dns
           - lego
           - docker_traefik
           - routeros_config

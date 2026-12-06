@@ -40,6 +40,8 @@ migrated into `roles/`.
     kept up to date by a timer, with optional seeds for a new host
   - `lego`: certificates from Let's Encrypt or another ACME server with lego and
     DNS-01, renewed by a timer, with hooks when one changes
+  - `unbound`: the Unbound DNS resolver, with its configuration checked before it's
+    loaded
   - `docker_traefik`: Traefik with Docker Compose, with its static and dynamic
     configuration, and rotation of its log files
   - `routeros_config`: MikroTik RouterOS configuration in numbered steps merged from
@@ -50,6 +52,8 @@ migrated into `roles/`.
     monitoring, backup), running each role where its `site_<role>` variable is
     true, with a tag per phase and per role. External content it uses is listed
     in `requirements.yml`
+  - `dns`: authoritative DNS with `powerdns.pdns` and resolvers with `unbound`, on
+    the same hosts or on others
   - `restic_backup`: combines both restic roles
   - `ubuntu_k3s_node`: runs `ubuntu_k3s_node`, and optionally `iscsi_initiator` and
     `ocfs2`, one node at a time
@@ -77,7 +81,8 @@ added.
 - Molecule: run `molecule test --scenario-name <name>` from `extensions/`, with
   `ANSIBLE_COLLECTIONS_PATH` covering this collection, `ansible.posix`,
   `community.docker`, `community.crypto` and `community.general`, and for the
-  `site` scenario `community.zabbix`. The `routeros_config` scenario runs on
+  `site` scenario `community.zabbix`. The `dns` scenario installs `powerdns.pdns`
+  from git itself. The `routeros_config` scenario runs on
   localhost without a device.
   With Podman, also start the API socket and set `DOCKER_HOST`
 - Changelog: add a fragment to `changelogs/fragments/`, then run
