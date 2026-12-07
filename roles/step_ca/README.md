@@ -156,7 +156,8 @@ service, moves like this:
 - **Replaced files:** `ca.json`, `defaults.json`, `certs/root_ca.crt`,
   `certs/intermediate_ca.crt`, and `secrets/intermediate_ca_key`, `password.txt`
   and the files in `step_ca_files` when they're given, all in `step_ca_path`,
-  `/etc/systemd/system/step-ca.service`, and Smallstep's key and `.sources` file.
+  `/etc/systemd/system/step-ca.service`, and Smallstep's key and `.sources` file. The `smallstep.list` and
+  `trusted.gpg.d/smallstep.asc` of Smallstep's earlier instructions are removed.
 - **Rollback:** none. A broken `ca.json` stops step-ca until it's fixed.
 
 ## License
