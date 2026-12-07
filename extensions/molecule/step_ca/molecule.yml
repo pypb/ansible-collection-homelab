@@ -18,18 +18,24 @@ provisioner:
             ansible_python_interpreter: "{{ ansible_playbook_python }}"
       targets:
         hosts:
+          # A CA from step ca init taken over with everything in variables.
           step-ca-debian13:
             ansible_connection: community.docker.docker
             ansible_user: root
+            __molecule_mode: vars
+          # The key and the password copied by hand, as when taking over a CA.
           step-ca-ubuntu2404:
             ansible_connection: community.docker.docker
             ansible_user: root
-          # The key copied by hand and the password in an encrypted credential,
-          # as when taking over a CA. The containers have no TPM.
+            __molecule_mode: by_hand
+          # A new CA from step_ca_init, with the password in an encrypted
+          # credential, without a TPM: the containers have none. In a rootless
+          # container, only Ubuntu 26.04's systemd gives a service its
+          # credentials.
           step-ca-ubuntu2604:
             ansible_connection: community.docker.docker
             ansible_user: root
-            __molecule_by_hand: true
+            __molecule_mode: init
   config_options:
     defaults:
       collections_path: ${ANSIBLE_COLLECTIONS_PATH}

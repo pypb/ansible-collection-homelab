@@ -16,17 +16,40 @@ step_ca_user: step
 step_ca_group: step
 step_ca_path: /etc/step-ca
 
-# The CA's configuration, config/ca.json, as a dict. The role sets root, crt,
-# key and db.dataSource to the files it writes, whatever this has, so a
-# ca.json from "step ca init" can be used as it is.
+# The settings the role builds config/ca.json from: the names in the CA's own
+# TLS certificate, where it listens, its provisioners and its database.
+step_ca_dns_names:
+  - "{{ inventory_hostname }}"
+step_ca_address: ":443"
+step_ca_provisioners:
+  - type: ACME
+    name: acme
+step_ca_db_type: badgerv2
+
+# More of config/ca.json, as a dict, merged over what the role builds from the
+# settings above: dicts are merged, and lists and other values replaced. The
+# role sets root, crt, key and db.dataSource to the files it writes, whatever
+# this has, so a whole ca.json from "step ca init" can be used as it is.
 step_ca_config: {}
 
-# config/defaults.json, which the step CLI on the host reads, as a dict, such
-# as ca-url and fingerprint. The role sets ca-config and root.
+# config/defaults.json, which the step CLI on the host reads, as a dict. The
+# role sets ca-url, from the first DNS name and the port, and fingerprint, from
+# the root, unless they're given here, and always sets ca-config and root.
 step_ca_defaults: {}
 
-# The root and intermediate certificates, in PEM. The root's key isn't needed:
-# keep it off the host.
+# Create a new CA when the host has none: a root and an intermediate, with keys
+# encrypted with step_ca_password, as "step ca init" does. Only when
+# step_ca_root_cert and step_ca_intermediate_cert are empty and the host has no
+# intermediate certificate. The root's key is left in secrets/root_ca_key:
+# move it off the host.
+step_ca_init: false
+# The new CA's name: its certificates are "<name> Root CA" and
+# "<name> Intermediate CA".
+step_ca_init_name: "{{ inventory_hostname }}"
+
+# The root and intermediate certificates, in PEM. Empty leaves the files as they
+# are, which then have to exist, unless step_ca_init creates them. The root's
+# key isn't needed: keep it off the host.
 step_ca_root_cert: ""
 step_ca_intermediate_cert: ""
 
@@ -37,12 +60,14 @@ step_ca_intermediate_key: ""
 
 # The password of the intermediate's key, and of any other key the
 # configuration uses, written to password.txt. Empty leaves password.txt as it
-# is, which then has to exist. Not used with step_ca_password_credential.
+# is, which then has to exist. Not used with step_ca_password_credential, except
+# by step_ca_init, which needs it to encrypt the new keys: keep it somewhere
+# safe, since it's the way back to the keys if the host or its TPM is lost.
 step_ca_password: ""
 
 # Read the password from an encrypted systemd credential instead of
-# password.txt, which is then removed. The role never writes the credential.
-# Create it on the host, as root:
+# password.txt, which is then removed. The role writes the credential only when
+# step_ca_init creates a CA. Otherwise create it on the host, as root:
 #   systemd-creds encrypt --with-key=host+tpm2 --tpm2-pcrs= \
 #     --name=step-ca-password /etc/step-ca/password.txt \
 #     /etc/credstore.encrypted/step-ca-password.cred

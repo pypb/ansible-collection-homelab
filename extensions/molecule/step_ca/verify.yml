@@ -19,7 +19,7 @@
       register: __molecule_provisioners
       changed_when: false
 
-    - name: Check the ACME provisioner was taken over
+    - name: Check the ACME provisioner is there
       ansible.builtin.assert:
         that:
           - __molecule_health['stdout'] == 'ok'
@@ -53,6 +53,34 @@
       vars:
         __molecule_ca_json: "{{ __molecule_config['content'] | b64decode | from_json }}"
 
+    - name: Check the new CA
+      when: __molecule_mode == 'init'
+      block:
+        - name: Read the new CA's root
+          ansible.builtin.command:
+            argv: [step, certificate, inspect, /etc/step-ca/certs/root_ca.crt, --format=json]
+          register: __molecule_root
+          changed_when: false
+
+        - name: Find the root key
+          ansible.builtin.stat:
+            path: /etc/step-ca/secrets/root_ca_key
+          register: __molecule_root_key
+
+        - name: Check the new CA's names, settings and root key
+          ansible.builtin.assert:
+            that:
+              - (__molecule_root['stdout'] | from_json)['subject']['common_name'] == ['Molecule Root CA']
+              - __molecule_ca_json['dnsNames'] == ['step-ca-ubuntu2604']
+              - __molecule_ca_json['address'] == ':443'
+              - __molecule_ca_json['authority']['provisioners'] | map(attribute='type') | list == ['ACME', 'SSHPOP']
+              - __molecule_ca_json['authority']['claims']['defaultTLSCertDuration'] == '48h0m0s'
+              - __molecule_root_key['stat']['exists']
+              - __molecule_root_key['stat']['pw_name'] == 'step'
+              - __molecule_root_key['stat']['mode'] == '0600'
+          vars:
+            __molecule_ca_json: "{{ __molecule_config['content'] | b64decode | from_json }}"
+
     - name: Find the password file
       ansible.builtin.stat:
         path: /etc/step-ca/password.txt
@@ -60,4 +88,4 @@
 
     - name: Check the password file is only there without the credential
       ansible.builtin.assert:
-        that: __molecule_password['stat']['exists'] != (__molecule_by_hand | default(false) | bool)
+        that: __molecule_password['stat']['exists'] == (__molecule_mode != 'init')

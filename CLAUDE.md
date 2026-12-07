@@ -43,8 +43,9 @@ migrated into `roles/`.
   - `unbound`: the Unbound DNS resolver, with its configuration checked before it's
     loaded
   - `step_ca`: Smallstep step-ca as a systemd service under its own account, with
-    its configuration, certificates, and the key's password optionally in a
-    TPM-encrypted systemd credential
+    its configuration from a few settings or a whole `ca.json`, a new CA or one
+    taken over, and the key's password optionally in a TPM-encrypted systemd
+    credential
   - `docker_traefik`: Traefik with Docker Compose, with its static and dynamic
     configuration, and rotation of its log files
   - `routeros_config`: MikroTik RouterOS configuration in numbered steps merged from

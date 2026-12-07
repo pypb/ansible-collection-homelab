@@ -1,0 +1,21 @@
+---
+# systemd loads libtss2-esys, -mu and -rc when it uses the TPM, but only suggests
+# them. Without one, systemd-creds fails with "Failed to create TPM2 context:
+# Operation not supported", or says the TPM lacks AES-128-CFB.
+- name: Install the TPM libraries that systemd-creds needs
+  ansible.builtin.apt:
+    name: "{{ step_ca_tpm_packages }}"
+    state: present
+
+- name: Look for the TPM
+  ansible.builtin.stat:
+    path: /dev/tpmrm0
+  register: __step_ca_tpm
+
+- name: Check that the host has a TPM
+  ansible.builtin.assert:
+    that: __step_ca_tpm['stat']['exists']
+    fail_msg: >-
+      There is no /dev/tpmrm0. Give the host a TPM, or set
+      step_ca_password_credential to false.
+    quiet: true

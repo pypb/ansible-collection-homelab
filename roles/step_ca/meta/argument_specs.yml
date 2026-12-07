@@ -5,7 +5,9 @@ argument_specs:
     description:
       - Installs step-ca and the step CLI from Smallstep's apt repository.
       - Runs step-ca as a systemd service under its own account, with its files in O(step_ca_path), as in Smallstep's production guide.
-      - Writes C(ca.json), C(defaults.json), the root and intermediate certificates and, optionally, the intermediate key and the password.
+      - Writes C(ca.json) from a few settings, with more of it merged over them, and C(defaults.json).
+      - Optionally creates a new CA, a root and an intermediate, as C(step ca init) does.
+      - Writes the root and intermediate certificates and, optionally, the intermediate key and the password.
       - Can read the password from a systemd credential encrypted with the host's TPM instead of a file.
       - Restarts step-ca after a change and checks that it answers.
     author:
@@ -41,28 +43,64 @@ argument_specs:
         default: /etc/step-ca
         description:
           - step-ca's directory, its C(STEPPATH), with C(config/), C(certs/), C(secrets/) and C(db/).
+      step_ca_dns_names:
+        type: list
+        elements: str
+        default: ["{{ inventory_hostname }}"]
+        description: The names in the CA's own TLS certificate, C(dnsNames). The first is in its URL.
+      step_ca_address:
+        type: str
+        default: ":443"
+        description: Where the CA listens, C(address).
+      step_ca_provisioners:
+        type: list
+        elements: dict
+        default: [{type: ACME, name: acme}]
+        description: The CA's provisioners, as in C(authority.provisioners).
+      step_ca_db_type:
+        type: str
+        default: badgerv2
+        description: The CA's database, C(db.type).
       step_ca_config:
         type: dict
-        required: true
+        default: {}
         description:
-          - The CA's configuration, C(config/ca.json), as a dict.
+          - More of the CA's configuration, C(config/ca.json), as a dict, merged over what the role builds from the settings
+            above. Dicts are merged, and lists and other values replaced.
           - The role sets C(root), C(crt), C(key) and C(db.dataSource) to the files it writes, whatever this has, so a
-            C(ca.json) from C(step ca init) can be used as it is.
+            whole C(ca.json) from C(step ca init) can be used as it is.
           - Other paths in it, such as SSH keys and templates, must be under O(step_ca_path).
       step_ca_defaults:
         type: dict
         default: {}
         description:
-          - C(config/defaults.json), which the step CLI on the host reads, as a dict, such as C(ca-url) and C(fingerprint).
-          - The role sets C(ca-config) and C(root).
+          - C(config/defaults.json), which the step CLI on the host reads, as a dict.
+          - The role sets C(ca-url), from the first DNS name and the port, and C(fingerprint), from the root, unless they're
+            given here, and always sets C(ca-config) and C(root).
+      step_ca_init:
+        type: bool
+        default: false
+        description:
+          - Create a new CA, a root and an intermediate with keys encrypted with O(step_ca_password), as C(step ca init) does.
+          - Only when O(step_ca_root_cert) and O(step_ca_intermediate_cert) are empty and the host has no intermediate
+            certificate.
+          - The root key is left in C(secrets/root_ca_key). Move it off the host.
+      step_ca_init_name:
+        type: str
+        default: "{{ inventory_hostname }}"
+        description: The new CA's name. Its certificates are C(<name> Root CA) and C(<name> Intermediate CA).
       step_ca_root_cert:
         type: str
-        required: true
-        description: The root certificate, in PEM. Its key isn't needed on the host.
+        default: ""
+        description:
+          - The root certificate, in PEM. Its key isn't needed on the host.
+          - Empty leaves the file as it is, which then has to exist, unless O(step_ca_init) creates it.
       step_ca_intermediate_cert:
         type: str
-        required: true
-        description: The intermediate certificate, in PEM, signed by the root.
+        default: ""
+        description:
+          - The intermediate certificate, in PEM, signed by the root.
+          - Empty leaves the file as it is, which then has to exist, unless O(step_ca_init) creates it.
       step_ca_intermediate_key:
         type: str
         default: ""
@@ -77,15 +115,15 @@ argument_specs:
         description:
           - The password of the intermediate key, written to C(password.txt).
           - Empty leaves C(password.txt) as it is, which then has to exist.
-          - Not used with O(step_ca_password_credential).
+          - Not used with O(step_ca_password_credential), except by O(step_ca_init), which needs it to encrypt the new keys.
       step_ca_password_credential:
         type: bool
         default: false
         description:
           - Read the password from an encrypted systemd credential, which systemd decrypts into memory for the service,
             instead of C(password.txt), which is then removed.
-          - The role never writes the credential. Create it on the host with C(systemd-creds encrypt --with-key=host+tpm2
-            --tpm2-pcrs= --name=step-ca-password).
+          - The role writes the credential only for a CA it creates with O(step_ca_init). Otherwise create it on the host
+            with C(systemd-creds encrypt --with-key=host+tpm2 --tpm2-pcrs= --name=step-ca-password).
       step_ca_password_credential_path:
         type: path
         default: /etc/credstore.encrypted/step-ca-password.cred
