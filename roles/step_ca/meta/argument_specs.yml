@@ -99,8 +99,8 @@ argument_specs:
       step_ca_tpm_packages:
         type: list
         elements: str
-        default: [libtss2-rc0t64]
-        description: The TPM libraries systemd-creds needs, which nothing else installs.
+        default: [libtss2-esys-3.0.2-0t64, libtss2-rc0t64]
+        description: The TPM libraries systemd loads to use the TPM, which nothing depends on.
       step_ca_files:
         type: dict
         default: {}

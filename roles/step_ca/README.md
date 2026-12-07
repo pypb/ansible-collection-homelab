@@ -50,7 +50,7 @@ ACME accounts and the certificates issued and revoked.
 | `step_ca_password_credential` | `false` | Read the password from an encrypted systemd credential instead, and remove `password.txt` |
 | `step_ca_password_credential_path` | `/etc/credstore.encrypted/step-ca-password.cred` | The credential |
 | `step_ca_password_credential_tpm` | `true` | Check for a TPM and install the libraries systemd-creds needs for it |
-| `step_ca_tpm_packages` | `[libtss2-rc0t64]` | Those libraries |
+| `step_ca_tpm_packages` | `[libtss2-esys-3.0.2-0t64, libtss2-rc0t64]` | Those libraries, which systemd loads but doesn't depend on |
 | `step_ca_files` | `{}` | More files under `step_ca_path`, as a dict of relative path and content, written `0600` |
 
 `step_ca_config` is the whole of `ca.json`, so a file from `step ca init` can
@@ -156,7 +156,8 @@ service, moves like this:
 - **Replaced files:** `ca.json`, `defaults.json`, `certs/root_ca.crt`,
   `certs/intermediate_ca.crt`, and `secrets/intermediate_ca_key`, `password.txt`
   and the files in `step_ca_files` when they're given, all in `step_ca_path`,
-  `/etc/systemd/system/step-ca.service`, and Smallstep's key and `.sources` file.
+  `/etc/systemd/system/step-ca.service`, and Smallstep's key and `.sources` file. The `smallstep.list` and
+  `trusted.gpg.d/smallstep.asc` of Smallstep's earlier instructions are removed.
 - **Rollback:** none. A broken `ca.json` stops step-ca until it's fixed.
 
 ## License

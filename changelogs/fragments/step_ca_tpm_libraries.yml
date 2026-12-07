@@ -1,0 +1,8 @@
+---
+bugfixes:
+  - >-
+    step_ca - install all the TPM libraries that systemd-creds loads
+    (``libtss2-esys``, which brings ``libtss2-mu``, and ``libtss2-rc``),
+    not only ``libtss2-rc``. On a host without one of them, creating or
+    decrypting the credential failed with "Failed to create TPM2 context: Operation not
+    supported".

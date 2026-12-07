@@ -49,6 +49,19 @@
         cache_valid_time: 3600
       register: __step_ca_repo_prereqs
 
+    # Smallstep's earlier instructions put them here. apt refuses two entries
+    # for the repository with different keys.
+    - name: Remove the repository as Smallstep's earlier instructions added it
+      ansible.builtin.file:
+        path: "{{ __step_ca_legacy_file }}"
+        state: absent
+      loop:
+        - /etc/apt/sources.list.d/smallstep.list
+        - /etc/apt/trusted.gpg.d/smallstep.asc
+      loop_control:
+        loop_var: __step_ca_legacy_file
+      register: __step_ca_repo_legacy
+
     # In check mode on a new host, the certificates aren't there yet to fetch it.
     - name: Download the key that signs Smallstep's repository
       ansible.builtin.get_url:
@@ -75,7 +88,9 @@
     name: "{{ step_ca_packages }}"
     state: present
     update_cache: true
-    cache_valid_time: "{{ 0 if (__step_ca_repo_key is changed or __step_ca_repo_sources is changed) else 3600 }}"
+    cache_valid_time: >-
+      {{ 0 if (__step_ca_repo_key is changed or __step_ca_repo_sources is changed
+               or __step_ca_repo_legacy is changed) else 3600 }}
   when: not (ansible_check_mode and __step_ca_repo_changed | bool)
   register: __step_ca_install
 
