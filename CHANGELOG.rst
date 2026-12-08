@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.9.0
+======
+
+Minor Changes
+-------------
+
+- ubuntu_k3s_node - with ``ubuntu_k3s_node_cilium``, write ``/etc/systemd/networkd.conf.d/cilium.conf`` with ``ManageForeignRoutes=no`` and ``ManageForeignRoutingPolicyRules=no``, as the Cilium documentation asks, so that systemd-networkd no longer deletes Cilium's routes and routing policy rules when it starts or reloads.
+
 v0.8.0
 ======
 
