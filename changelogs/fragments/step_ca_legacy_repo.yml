@@ -1,7 +1,0 @@
----
-bugfixes:
-  - >-
-    step_ca - remove ``/etc/apt/sources.list.d/smallstep.list`` and
-    ``/etc/apt/trusted.gpg.d/smallstep.asc``, as Smallstep's earlier installation
-    instructions added them. With them, apt failed with "Conflicting values set
-    for option Signed-By" once the role added the repository.

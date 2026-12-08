@@ -4,6 +4,23 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.7.0
+======
+
+Minor Changes
+-------------
+
+- step_ca - ``step_ca_init`` creates a new CA, a root and an intermediate, when the host has none, with the keys encrypted with ``step_ca_password``, and with ``step_ca_password_credential`` the credential too. Off by default.
+- step_ca - ``step_ca_root_cert`` and ``step_ca_intermediate_cert`` are optional: empty leaves the files on the host as they are.
+- step_ca - build ``ca.json`` from ``step_ca_dns_names``, ``step_ca_address``, ``step_ca_provisioners`` and ``step_ca_db_type``, with ``step_ca_config`` merged over them, so that it's no longer required. ``defaults.json`` gets ``ca-url`` and ``fingerprint`` unless ``step_ca_defaults`` sets them.
+
+Bugfixes
+--------
+
+- step_ca - install all the TPM libraries that systemd-creds loads (``libtss2-esys``, which brings ``libtss2-mu``, and ``libtss2-rc``), not only ``libtss2-rc``. On a host without one of them, creating or decrypting the credential failed with "Failed to create TPM2 context: Operation not supported".
+- step_ca - remove ``/etc/apt/sources.list.d/smallstep.list`` and ``/etc/apt/trusted.gpg.d/smallstep.asc``, as Smallstep's earlier installation instructions added them. With them, apt failed with "Conflicting values set for option Signed-By" once the role added the repository.
+- ubuntu_k3s_node - install ``python3-debian`` and ``ca-certificates`` before adding the NVIDIA Container Toolkit repository, which needs them, so that the role works on hosts without ``server_baseline``.
+
 v0.6.0
 ======
 
