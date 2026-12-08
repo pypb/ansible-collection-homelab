@@ -337,3 +337,11 @@ releases:
     fragments:
     - acme_certificates-nsupdate-throttle.yml
     release_date: '2026-12-08'
+  0.8.0:
+    changes:
+      minor_changes:
+      - haproxy - add ``haproxy_crt_stores`` for crt-store sections, which load a
+        certificate with its key in a separate file (HAProxy 3.0 or newer).
+    fragments:
+    - haproxy_crt_stores.yml
+    release_date: '2026-12-08'

@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.8.0
+======
+
+Minor Changes
+-------------
+
+- haproxy - add ``haproxy_crt_stores`` for crt-store sections, which load a certificate with its key in a separate file (HAProxy 3.0 or newer).
+
 v0.7.1
 ======
 
