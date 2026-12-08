@@ -81,8 +81,10 @@ argument_specs:
         type: bool
         default: false
         description:
-          - Load the modules in C(ubuntu_k3s_node_cilium_modules) at boot, and turn off rp_filter for Cilium's interfaces.
-          - False removes both files again. Settings already applied stay until the next reboot.
+          - Load the modules in C(ubuntu_k3s_node_cilium_modules) at boot, turn off rp_filter for Cilium's interfaces,
+            and stop systemd-networkd from deleting Cilium's routes and routing policy rules.
+          - False removes the files again and restarts systemd-networkd. sysctl settings already applied stay until the
+            next reboot.
       ubuntu_k3s_node_cilium_modules:
         type: list
         elements: str
