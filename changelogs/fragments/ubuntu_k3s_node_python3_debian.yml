@@ -1,0 +1,6 @@
+---
+bugfixes:
+  - >-
+    ubuntu_k3s_node - install ``python3-debian`` and ``ca-certificates`` before
+    adding the NVIDIA Container Toolkit repository, which needs them, so that
+    the role works on hosts without ``server_baseline``.
