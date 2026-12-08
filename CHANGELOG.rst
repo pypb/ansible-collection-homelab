@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.7.1
+======
+
+Bugfixes
+--------
+
+- acme_certificates - add and remove the DNS-01 challenge records one host at a time (``throttle: 1``), since some DNS servers, such as PowerDNS with the sqlite3 backend, fail when several updates arrive at once.
+
 v0.7.0
 ======
 
