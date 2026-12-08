@@ -61,8 +61,9 @@ ubuntu_k3s_node_blacklisted_modules:
 # file; the loaded profile stays until the next reboot.
 ubuntu_k3s_node_containerd_apparmor_profile: true
 
-# Prepare the node for Cilium: load its kernel modules at boot, and stop rp_filter
-# from dropping its traffic. False removes both again.
+# Prepare the node for Cilium: load its kernel modules at boot, stop rp_filter
+# from dropping its traffic, and stop systemd-networkd from deleting its routes.
+# False removes all three again.
 ubuntu_k3s_node_cilium: false
 ubuntu_k3s_node_cilium_modules:
   - cls_bpf

@@ -78,6 +78,7 @@
         - /etc/k8s/resolv.conf
         - /var/lib/rancher/k3s/server/psa.yaml
         - /var/lib/rancher/k3s/server/audit.yaml
+        - /etc/systemd/networkd.conf.d/cilium.conf
       register: __molecule_files
 
     - name: Check the written files
@@ -89,6 +90,8 @@
           - __psa['plugins'][0]['configuration']['exemptions']['namespaces'] == ['kube-system', 'molecule-system']
           - __psa['plugins'][0]['configuration']['defaults']['enforce'] == 'privileged'
           - __audit['kind'] == 'Policy'
+          - __networkd is search('^ManageForeignRoutes=no$', multiline=true)
+          - __networkd is search('^ManageForeignRoutingPolicyRules=no$', multiline=true)
       vars:
         __contents: "{{ __molecule_files['results'] | map(attribute='content') | map('b64decode') | list }}"
         __blacklist: "{{ __contents[0] }}"
@@ -96,6 +99,7 @@
         __resolv: "{{ __contents[2] }}"
         __psa: "{{ __contents[3] | from_yaml }}"
         __audit: "{{ __contents[4] | from_yaml }}"
+        __networkd: "{{ __contents[5] }}"
 
     - name: Look for the OCFS2 cluster configuration
       ansible.builtin.stat:
@@ -154,6 +158,7 @@
       loop:
         - /etc/sysctl.d/99-zzz-override_cilium.conf
         - /etc/modules-load.d/cilium.conf
+        - /etc/systemd/networkd.conf.d/cilium.conf
         - /etc/systemd/system/stop-k3s-pods.service
       register: __molecule_cilium_files
 

@@ -8,8 +8,8 @@ that a node doesn't need, and sets up what k3s and its storage need around it:
 - Sets sysctl settings and blacklists unused kernel modules.
 - Installs a [containerd AppArmor profile](#containerd-apparmor-profile) that lets
   processes in a container signal each other on Ubuntu 26.04.
-- Optionally prepares the node for [Cilium](#cilium): its kernel modules and its
-  rp_filter override.
+- Optionally prepares the node for [Cilium](#cilium): its kernel modules, its
+  rp_filter override and the systemd-networkd settings that keep its routes.
 - Optionally installs the [NVIDIA driver and Container Toolkit](#nvidia-gpus).
 - Installs the NFS client, configures `/etc/nfsmount.conf`, and runs cachefilesd
   with every NFS mount cached in it.
@@ -225,12 +225,17 @@ With `ubuntu_k3s_node_cilium: true`, the role:
 - Writes `/etc/sysctl.d/99-zzz-override_cilium.conf` from the Cilium documentation.
   It turns rp_filter off for Cilium's interfaces and for `all`, because rp_filter
   can drop packets that Cilium has rewritten. It's applied right away.
+- Writes `/etc/systemd/networkd.conf.d/cilium.conf` with `ManageForeignRoutes=no`
+  and `ManageForeignRoutingPolicyRules=no`, from the Cilium documentation. Without
+  them, systemd-networkd deletes Cilium's routes and routing policy rules whenever
+  it starts or reloads, such as when a package upgrade restarts it. The role
+  restarts systemd-networkd when the file changes, if it is running.
 
 Set it before switching the CNI to Cilium. With flannel it does no harm. The role
 fails if a Cilium module is also in `ubuntu_k3s_node_blacklisted_modules`.
 
-Setting it back to false removes both files. The settings already applied stay
-until the next reboot.
+Setting it back to false removes the three files and restarts systemd-networkd.
+The sysctl settings already applied stay until the next reboot.
 
 ## NVIDIA GPUs
 
@@ -326,8 +331,8 @@ already loaded may still run once, at the next shutdown.
 - **Atomic:** no.
 - **Check mode:** yes.
 - **Applied right away:** packages, units, sysctl settings, the cachefilesd service
-  and its limits, the unit that stops the pods at shutdown, and containerd's
-  AppArmor profile.
+  and its limits, the unit that stops the pods at shutdown, containerd's
+  AppArmor profile, and the systemd-networkd settings for Cilium.
 - **Applied at reboot:** the module blacklist, for which the initramfs is updated,
   the Cilium modules, the NVIDIA driver, and the removal of containerd's AppArmor
   profile.

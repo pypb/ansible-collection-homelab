@@ -66,6 +66,25 @@
     mode: "0644"
   when: ubuntu_k3s_node_cilium | bool
 
+- name: Create the systemd-networkd drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/networkd.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: ubuntu_k3s_node_cilium | bool
+
+- name: Stop systemd-networkd from deleting Cilium's routes
+  ansible.builtin.copy:
+    src: networkd-cilium.conf
+    dest: /etc/systemd/networkd.conf.d/cilium.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: ubuntu_k3s_node_cilium | bool
+  notify: Restart systemd-networkd for the k3s node
+
 - name: Remove Cilium settings
   ansible.builtin.file:
     path: "{{ item }}"
@@ -74,6 +93,13 @@
     - /etc/sysctl.d/99-zzz-override_cilium.conf
     - /etc/modules-load.d/cilium.conf
   when: not ubuntu_k3s_node_cilium | bool
+
+- name: Remove the systemd-networkd settings for Cilium
+  ansible.builtin.file:
+    path: /etc/systemd/networkd.conf.d/cilium.conf
+    state: absent
+  when: not ubuntu_k3s_node_cilium | bool
+  notify: Restart systemd-networkd for the k3s node
 
 # Molecule's containers, and kernels without AppArmor, have no profiles to load.
 - name: Check whether AppArmor is enabled
