@@ -82,6 +82,9 @@
             ttl: 60
             value: "{{ __acme_certificates_record['value'] | map('regex_replace', '^|$', '\"') | list }}"
             state: present
+          # One host at a time: some DNS servers (PowerDNS with sqlite3) fail
+          # when several updates arrive at once.
+          throttle: 1
           loop: "{{ __acme_certificates_order['challenge_data_dns'] | dict2items }}"
           loop_control:
             loop_var: __acme_certificates_record
@@ -117,6 +120,7 @@
             record: "{{ __acme_certificates_record['key'] }}."
             type: TXT
             state: absent
+          throttle: 1
           loop: "{{ __acme_certificates_order['challenge_data_dns'] | dict2items }}"
           loop_control:
             loop_var: __acme_certificates_record
