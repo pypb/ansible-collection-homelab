@@ -328,3 +328,12 @@ releases:
     - step_ca_tpm_libraries.yml
     - ubuntu_k3s_node_python3_debian.yml
     release_date: '2026-12-08'
+  0.7.1:
+    changes:
+      bugfixes:
+      - 'acme_certificates - add and remove the DNS-01 challenge records one host
+        at a time (``throttle: 1``), since some DNS servers, such as PowerDNS with
+        the sqlite3 backend, fail when several updates arrive at once.'
+    fragments:
+    - acme_certificates-nsupdate-throttle.yml
+    release_date: '2026-12-08'
