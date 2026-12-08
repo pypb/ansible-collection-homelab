@@ -6,10 +6,11 @@
     path: /etc/apt/sources.list.d/nvidia-container-toolkit.list
     state: absent
 
-# deb822_repository needs it, and can't install it in check mode.
-- name: Install python3-debian for the repository task
+# deb822_repository needs python3-debian, and the certificates to fetch the key
+# over HTTPS. In check mode it can't install either.
+- name: Install what the repository task needs
   ansible.builtin.apt:
-    name: python3-debian
+    name: [python3-debian, ca-certificates]
     state: present
 
 - name: Add the NVIDIA Container Toolkit repository
