@@ -1,0 +1,97 @@
+---
+# A root and an intermediate, as "step ca init" makes them, with their keys
+# encrypted with step_ca_password.
+- name: Check the settings for a new CA
+  ansible.builtin.assert:
+    that:
+      - step_ca_password | length > 0
+      - step_ca_intermediate_key | length == 0
+      - step_ca_init_name | length > 0
+    fail_msg: >-
+      step_ca_init needs step_ca_password to encrypt the new keys with, and a
+      step_ca_init_name. It creates the intermediate key, so step_ca_intermediate_key
+      has to be empty.
+    quiet: true
+
+# The keys are encrypted with it. With step_ca_password_credential it's
+# removed once the credential is made from it.
+- name: Write the password file
+  ansible.builtin.copy:
+    content: "{{ step_ca_password }}"
+    dest: "{{ __step_ca_password_file }}"
+    owner: "{{ step_ca_user }}"
+    group: "{{ step_ca_group }}"
+    mode: "0600"
+  no_log: true
+
+# A failed run can have left the root without the intermediate: the root is
+# then kept.
+- name: Create the root certificate and key
+  ansible.builtin.command:
+    argv:
+      - step
+      - certificate
+      - create
+      - "{{ step_ca_init_name }} Root CA"
+      - "{{ __step_ca_root_file }}"
+      - "{{ __step_ca_root_key_file }}"
+      - --profile=root-ca
+      - --password-file={{ __step_ca_password_file }}
+    creates: "{{ __step_ca_root_file }}"
+
+- name: Create the intermediate certificate and key
+  ansible.builtin.command:
+    argv:
+      - step
+      - certificate
+      - create
+      - "{{ step_ca_init_name }} Intermediate CA"
+      - "{{ __step_ca_intermediate_file }}"
+      - "{{ __step_ca_key_file }}"
+      - --profile=intermediate-ca
+      - --ca={{ __step_ca_root_file }}
+      - --ca-key={{ __step_ca_root_key_file }}
+      - --ca-password-file={{ __step_ca_password_file }}
+      - --password-file={{ __step_ca_password_file }}
+    creates: "{{ __step_ca_intermediate_file }}"
+  notify: Restart step-ca
+
+- name: Give the certificates and keys to step-ca's account
+  ansible.builtin.file:
+    path: "{{ __step_ca_new['path'] }}"
+    owner: "{{ step_ca_user }}"
+    group: "{{ step_ca_group }}"
+    mode: "{{ __step_ca_new['mode'] }}"
+  loop:
+    - {path: "{{ __step_ca_root_file }}", mode: "0644"}
+    - {path: "{{ __step_ca_intermediate_file }}", mode: "0644"}
+    - {path: "{{ __step_ca_root_key_file }}", mode: "0600"}
+    - {path: "{{ __step_ca_key_file }}", mode: "0600"}
+  loop_control:
+    loop_var: __step_ca_new
+    label: "{{ __step_ca_new['path'] }}"
+
+- name: Encrypt the password into a credential
+  when: step_ca_password_credential | bool
+  block:
+    - name: Check the TPM
+      ansible.builtin.include_tasks: tpm.yml
+      when: step_ca_password_credential_tpm | bool
+
+    - name: Create the credential store
+      ansible.builtin.file:
+        path: "{{ step_ca_password_credential_path | dirname }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    # Bound to the TPM, not to the boot state, so that kernel and firmware
+    # updates don't stop the CA from starting.
+    - name: Encrypt the password
+      ansible.builtin.command:
+        argv: >-
+          {{ ['systemd-creds', 'encrypt']
+             + (['--with-key=host+tpm2', '--tpm2-pcrs='] if step_ca_password_credential_tpm | bool else ['--with-key=host'])
+             + ['--name=' ~ __step_ca_credential_name, __step_ca_password_file, step_ca_password_credential_path] }}
+        creates: "{{ step_ca_password_credential_path }}"

@@ -4,6 +4,7 @@ __step_ca_defaults_file: "{{ step_ca_path }}/config/defaults.json"
 __step_ca_root_file: "{{ step_ca_path }}/certs/root_ca.crt"
 __step_ca_intermediate_file: "{{ step_ca_path }}/certs/intermediate_ca.crt"
 __step_ca_key_file: "{{ step_ca_path }}/secrets/intermediate_ca_key"
+__step_ca_root_key_file: "{{ step_ca_path }}/secrets/root_ca_key"
 __step_ca_password_file: "{{ step_ca_path }}/password.txt"
 __step_ca_db_dir: "{{ step_ca_path }}/db"
 __step_ca_credential_name: step-ca-password
@@ -11,17 +12,32 @@ __step_ca_credential_name: step-ca-password
 __step_ca_keyring: /etc/apt/keyrings/smallstep.asc
 __step_ca_sources: /etc/apt/sources.list.d/smallstep.sources
 
+# ca.json from the role's settings, the same keys as "step ca init" writes
+# where step-ca has no default.
+__step_ca_base_config:
+  address: "{{ step_ca_address }}"
+  dnsNames: "{{ step_ca_dns_names }}"
+  logger:
+    format: text
+  db:
+    type: "{{ step_ca_db_type }}"
+  authority:
+    provisioners: "{{ step_ca_provisioners }}"
+
 # The paths that follow from the files the role writes. They win over the
 # same keys in step_ca_config and step_ca_defaults.
 __step_ca_config: >-
-  {{ step_ca_config | combine({
+  {{ __step_ca_base_config
+     | combine(step_ca_config, recursive=true, list_merge='replace')
+     | combine({
        'root': __step_ca_root_file,
        'crt': __step_ca_intermediate_file,
        'key': __step_ca_key_file,
        'db': {'dataSource': __step_ca_db_dir},
      }, recursive=true) }}
 __step_ca_defaults: >-
-  {{ step_ca_defaults | combine({
+  {{ {'ca-url': __step_ca_url, 'fingerprint': __step_ca_fingerprint['stdout'] | default('')}
+     | combine(step_ca_defaults) | combine({
        'ca-config': __step_ca_config_file,
        'root': __step_ca_root_file,
      }) }}
@@ -30,6 +46,8 @@ __step_ca_defaults: >-
 # for the health check: localhost when it's every address.
 __step_ca_address: "{{ __step_ca_config['address'] | default(':443') }}"
 __step_ca_port: "{{ __step_ca_address | regex_search('[0-9]+$') }}"
+__step_ca_url: >-
+  https://{{ __step_ca_config['dnsNames'][0] }}{{ '' if __step_ca_port | string == '443' else ':' ~ __step_ca_port }}
 __step_ca_health_host: >-
   {%- set host = __step_ca_address | regex_replace(':[0-9]+$', '') -%}
   {{ 'localhost' if host in ['', '0.0.0.0', '[::]', '::'] else host }}
@@ -39,7 +57,9 @@ __step_ca_health_host: >-
 __step_ca_repo_changed: >-
   {{ __step_ca_repo_prereqs is changed or __step_ca_repo_key is changed
      or __step_ca_repo_sources is changed }}
+# Nor is a new CA that step_ca_init would create.
 __step_ca_pending: >-
   {{ ansible_check_mode
      and (__step_ca_repo_changed | bool
-          or __step_ca_install is changed or __step_ca_install is skipped) }}
+          or __step_ca_install is changed or __step_ca_install is skipped
+          or __step_ca_init | default(false) | bool) }}

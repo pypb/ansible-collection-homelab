@@ -8,7 +8,28 @@
   vars:
     __molecule_pki: "{{ hostvars['molecule-host']['__molecule_pki'] }}"
   tasks:
-    - name: Set up step-ca
+    - name: Create a new CA
+      ansible.builtin.include_role:
+        name: pypb.homelab.step_ca
+      vars:
+        step_ca_init: true
+        step_ca_init_name: Molecule
+        step_ca_password: molecule-test-password
+        step_ca_password_credential: true
+        step_ca_password_credential_tpm: false
+        step_ca_provisioners:
+          - type: ACME
+            name: acme
+          - type: SSHPOP
+            name: sshpop
+        # Merged over the settings.
+        step_ca_config:
+          authority:
+            claims:
+              defaultTLSCertDuration: 48h0m0s
+      when: __molecule_mode == 'init'
+
+    - name: Take over a CA from step ca init
       ansible.builtin.include_role:
         name: pypb.homelab.step_ca
       vars:
@@ -17,7 +38,6 @@
         step_ca_defaults: "{{ __molecule_pki['config/defaults.json'] | from_json }}"
         step_ca_root_cert: "{{ __molecule_pki['certs/root_ca.crt'] }}"
         step_ca_intermediate_cert: "{{ __molecule_pki['certs/intermediate_ca.crt'] }}"
-        step_ca_intermediate_key: "{{ '' if __molecule_by_hand | default(false) | bool else __molecule_pki['secrets/intermediate_ca_key'] }}"
-        step_ca_password: "{{ '' if __molecule_by_hand | default(false) | bool else __molecule_pki['secrets/password'] }}"
-        step_ca_password_credential: "{{ __molecule_by_hand | default(false) | bool }}"
-        step_ca_password_credential_tpm: false
+        step_ca_intermediate_key: "{{ '' if __molecule_mode == 'by_hand' else __molecule_pki['secrets/intermediate_ca_key'] }}"
+        step_ca_password: "{{ '' if __molecule_mode == 'by_hand' else __molecule_pki['secrets/password'] }}"
+      when: __molecule_mode != 'init'

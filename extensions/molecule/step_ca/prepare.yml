@@ -2,8 +2,7 @@
 - name: Read the CA
   ansible.builtin.import_playbook: read_pki.yml
 
-# What the role's README says to do by hand when taking over a CA, with the
-# credential encrypted without a TPM.
+# What the role's README says to do by hand when taking over a CA.
 - name: Copy the key and the password by hand
   hosts: targets
   gather_facts: false
@@ -11,7 +10,7 @@
     __molecule_pki: "{{ hostvars['molecule-host']['__molecule_pki'] }}"
   tasks:
     - name: Take over the key and the password
-      when: __molecule_by_hand | default(false) | bool
+      when: __molecule_mode == 'by_hand'
       block:
         - name: Create the account
           ansible.builtin.user:
@@ -49,20 +48,3 @@
             group: step
             mode: "0600"
           no_log: true
-
-        - name: Create the credential store
-          ansible.builtin.file:
-            path: /etc/credstore.encrypted
-            state: directory
-            mode: "0700"
-
-        - name: Encrypt the password
-          ansible.builtin.command:
-            argv:
-              - systemd-creds
-              - encrypt
-              - --with-key=host
-              - --name=step-ca-password
-              - /etc/step-ca/password.txt
-              - /etc/credstore.encrypted/step-ca-password.cred
-            creates: /etc/credstore.encrypted/step-ca-password.cred
