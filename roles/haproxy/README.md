@@ -2,8 +2,9 @@
 
 Sets up HAProxy:
 
-- Installs HAProxy and writes `/etc/haproxy/haproxy.cfg`: the global and
-  defaults sections, then the frontends, backends and listen sections.
+- Installs HAProxy and writes `/etc/haproxy/haproxy.cfg`: the global section,
+  any crt-store sections, the defaults section, then the frontends, backends
+  and listen sections.
 - Writes the files the sections refer to, such as a `ca-file` or a map, to
   `/etc/haproxy`.
 - Checks the configuration with `haproxy -c` before writing it, so a broken one
@@ -27,6 +28,7 @@ Each section is given as its lines, as in HAProxy's own configuration.
 | Variable | Default | Description |
 |---|---|---|
 | `haproxy_global` | Logging to stdout, and an admin stats socket | Lines of the global section, after the distribution's `chroot`, `user`, `group` and `daemon` |
+| `haproxy_crt_stores` | `{}` | crt-store sections, as a dict of name and lines. See [Certificates with a separate key](#certificates-with-a-separate-key) |
 | `haproxy_defaults` | HTTP mode, with the distribution's timeouts and error files | Lines of the defaults section |
 | `haproxy_frontends` | `{}` | Frontends, as a dict of name and lines |
 | `haproxy_backends` | `{}` | Backends, as a dict of name and lines |
@@ -43,6 +45,28 @@ certificates in `ca-file`. The names have no directories, and `haproxy.cfg`
 isn't allowed. When a file changes and the configuration doesn't, the
 configuration is checked again before HAProxy reloads. Removing an entry leaves
 its file behind; remove the section's reference to it as well.
+
+## Certificates with a separate key
+
+`bind ... ssl crt <file>` finds the key only in that file, or in `<file>.key`
+next to it. A certificate whose key is elsewhere, such as one with the chain in
+`/etc/ssl/certs` and the key in `/etc/ssl/private`, is loaded in a crt-store
+section instead, which takes both paths. The bind then names it as
+`@<store>/<alias>`. crt-store needs HAProxy 3.0 or newer: Debian 13 and
+Ubuntu 26.04, not Ubuntu 24.04.
+
+```yaml
+haproxy_crt_stores:
+  host: |
+    load crt /etc/ssl/certs/host.example.com.fullchain.pem key /etc/ssl/private/host.example.com.key alias api
+haproxy_frontends:
+  api_https: |
+    bind :8443 ssl crt @host/api
+    default_backend api
+```
+
+HAProxy reads certificates when it starts or reloads, so reload it when one is
+renewed, for example from the renewing tool's hook.
 
 ## Example playbook
 

@@ -1,0 +1,4 @@
+---
+minor_changes:
+  - haproxy - add ``haproxy_crt_stores`` for crt-store sections, which load a
+    certificate with its key in a separate file (HAProxy 3.0 or newer).

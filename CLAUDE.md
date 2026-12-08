@@ -34,7 +34,7 @@ migrated into `roles/`.
   - `fail2ban`: bans hosts that fail to log in, banning through nftables
   - `wireguard`: a WireGuard interface with wg-quick, with peers, a mesh of inventory
     hosts and registration as a peer on OPNsense
-  - `haproxy`: HAProxy with frontends, backends and listen sections, checked before
+  - `haproxy`: HAProxy with frontends, backends, listen and crt-store sections, checked before
     they are loaded
   - `haproxy_geoip`: lists of countries' IP prefixes for HAProxy ACLs, from DB-IP,
     kept up to date by a timer, with optional seeds for a new host

@@ -4,7 +4,8 @@
   gather_facts: false
   tasks:
     # HAProxy's unit reloads with /bin/kill, which minimal images lack.
-    - name: Install procps
+    # openssl makes the certificate for the crt-store test in verify.yml.
+    - name: Install procps and openssl
       ansible.builtin.apt:
-        name: procps
+        name: [procps, openssl]
         update_cache: true

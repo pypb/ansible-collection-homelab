@@ -5,6 +5,11 @@ global
     group haproxy
     daemon
     {{ haproxy_global | trim | indent(4) }}
+{% for store in haproxy_crt_stores | dict2items %}
+
+crt-store {{ store['key'] }}
+    {{ store['value'] | trim | indent(4) }}
+{% endfor %}
 
 defaults
     {{ haproxy_defaults | trim | indent(4) }}

@@ -24,6 +24,11 @@ haproxy_defaults: |
   errorfile 503 /etc/haproxy/errors/503.http
   errorfile 504 /etc/haproxy/errors/504.http
 
+# crt-store sections, as a dict of store name and its lines. They load
+# certificates whose key is in a separate file, wherever it is, for binds to
+# refer to as "@<store>/<alias>". HAProxy 3.0 or newer.
+haproxy_crt_stores: {}
+
 # Frontends, backends and listen sections, as dicts of section name and its
 # lines.
 haproxy_frontends: {}

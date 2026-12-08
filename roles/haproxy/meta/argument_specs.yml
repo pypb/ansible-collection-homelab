@@ -18,6 +18,13 @@ argument_specs:
       haproxy_defaults:
         type: str
         description: Lines of the defaults section. Defaults to HTTP mode, with the distribution's timeouts and error files.
+      haproxy_crt_stores:
+        type: dict
+        default: {}
+        description:
+          - crt-store sections, as a dict of store name and the section's lines. Written after the global section.
+          - They load certificates with the key in a separate file, for binds to refer to as C(@<store>/<alias>).
+          - Needs HAProxy 3.0 or newer, so not Ubuntu 24.04.
       haproxy_frontends:
         type: dict
         default: {}
