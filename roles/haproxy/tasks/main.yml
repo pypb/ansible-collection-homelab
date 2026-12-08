@@ -4,6 +4,9 @@
     that:
       - __haproxy_sections | map(attribute='key') | reject('match', '^[A-Za-z0-9_.:-]+$') | length == 0
       - __haproxy_sections | map(attribute='value') | reject('string') | length == 0
+      - haproxy_crt_stores is mapping
+      - haproxy_crt_stores | dict2items | map(attribute='key') | reject('match', '^[A-Za-z0-9_.:-]+$') | length == 0
+      - haproxy_crt_stores | dict2items | map(attribute='value') | reject('string') | length == 0
       - haproxy_global is string
       - haproxy_defaults is string
       - haproxy_files is mapping
@@ -11,8 +14,9 @@
       - haproxy_files | dict2items | map(attribute='value') | reject('string') | length == 0
       - __haproxy_config | basename not in haproxy_files
     fail_msg: >-
-      haproxy_frontends, haproxy_backends and haproxy_listens take section names of
-      letters, digits and _.:-, with the section's lines as a string each.
+      haproxy_crt_stores, haproxy_frontends, haproxy_backends and haproxy_listens
+      take section names of letters, digits and _.:-, with the section's lines as
+      a string each.
       haproxy_files takes file names of letters, digits and _.- (no directories,
       not haproxy.cfg), with the content as a string each.
     quiet: true
