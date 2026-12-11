@@ -30,3 +30,21 @@
     update_cache: true
     cache_valid_time: "{{ 0 if __ubuntu_k3s_node_nvidia_repo is changed else 3600 }}"
   when: not (ansible_check_mode and __ubuntu_k3s_node_nvidia_repo is changed)
+
+# A list in apt's settings adds to the same list in other files, such as the
+# blacklist of the unattended_upgrades role.
+- name: Keep unattended-upgrades away from the kernel and driver
+  ansible.builtin.template:
+    src: nvidia-unattended-upgrades.j2
+    dest: "{{ __ubuntu_k3s_node_nvidia_unattended_upgrades_conf }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: apt-config -c %s dump
+  when: ubuntu_k3s_node_nvidia_unattended_upgrades_blacklist | length > 0
+
+- name: Remove the unattended-upgrades setting for the kernel and driver
+  ansible.builtin.file:
+    path: "{{ __ubuntu_k3s_node_nvidia_unattended_upgrades_conf }}"
+    state: absent
+  when: ubuntu_k3s_node_nvidia_unattended_upgrades_blacklist | length == 0

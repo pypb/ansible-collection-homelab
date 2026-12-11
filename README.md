@@ -201,12 +201,20 @@ so on a k3s node it stops k3s and its pods, unmounts `ocfs2_mounts` when
 `ubuntu_k3s_node_ocfs2` is true, and waits for servers to be Ready before the next
 host. On other hosts it's a plain reboot.
 
+On nodes with `ubuntu_k3s_node_nvidia`, it runs `apt-get dist-upgrade`, since a new
+driver branch can replace packages, and it doesn't reboot when the newest kernel
+has no `nvidia` module, which would leave the node without its GPU. The
+`ubuntu_k3s_node` role keeps unattended-upgrades away from the kernel and the
+driver on those nodes, so this playbook is what upgrades them.
+
 | Variable | Default | Description |
 |---|---|---|
 | `upgrade_hosts` | `servers` | Hosts to upgrade |
 | `upgrade_reboot` | `true` | Reboot the hosts that need it |
 | `upgrade_cache_valid_time` | `3600` | Seconds the package lists stay valid before they're updated |
 | `upgrade_post_reboot_delay` | `30` | Seconds to wait after a host is back, before checking it |
+| `upgrade_mode` | `dist` with `ubuntu_k3s_node_nvidia`, otherwise `safe` | `safe` installs new packages but removes none; `dist` also removes and replaces packages |
+| `upgrade_kernel_modules` | `[nvidia]` with `ubuntu_k3s_node_nvidia`, otherwise `[]` | Kernel modules the newest kernel must have. Without one, the host isn't rebooted and the play fails |
 
 | Playbook | Description |
 |---|---|

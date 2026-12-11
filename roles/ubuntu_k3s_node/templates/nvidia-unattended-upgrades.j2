@@ -1,0 +1,8 @@
+// {{ ansible_managed }}
+// Kernel and NVIDIA driver packages, which must be upgraded together. The
+// pypb.homelab.upgrade playbook upgrades them.
+Unattended-Upgrade::Package-Blacklist {
+{% for pattern in ubuntu_k3s_node_nvidia_unattended_upgrades_blacklist %}
+  "{{ pattern }}";
+{% endfor %}
+};

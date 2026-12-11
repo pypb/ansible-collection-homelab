@@ -24,6 +24,20 @@
       ansible.builtin.assert:
         that: __molecule_nvidia_runtime['stat']['exists']
 
+    - name: Read the apt settings
+      ansible.builtin.command:
+        argv: [apt-config, dump, Unattended-Upgrade::Package-Blacklist]
+      register: __molecule_apt_blacklist
+      changed_when: false
+
+    - name: Check unattended-upgrades leaves the kernel and driver alone
+      ansible.builtin.assert:
+        that:
+          - "'Unattended-Upgrade::Package-Blacklist:: \"linux-\";' in __molecule_apt_blacklist['stdout_lines']"
+          - "'Unattended-Upgrade::Package-Blacklist:: \"nvidia-\";' in __molecule_apt_blacklist['stdout_lines']"
+          - "'Unattended-Upgrade::Package-Blacklist:: \"libnvidia-\";' in __molecule_apt_blacklist['stdout_lines']"
+        fail_msg: "{{ __molecule_apt_blacklist['stdout_lines'] }}"
+
     - name: Read unit states
       ansible.builtin.command:
         argv: [systemctl, is-enabled, apt-daily.timer, molecule-missing.service]
