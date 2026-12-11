@@ -17,6 +17,8 @@ that a node doesn't need, and sets up what k3s and its storage need around it:
 - Adds watchdogs that reboot the node when a mount, such as an iSCSI volume, is missing.
 - Stops the k3s pods at shutdown, so that shared file systems such as OCFS2
   unmount cleanly.
+- [Starts k3s again](#starting-k3s-again) when it couldn't start because a mount
+  or another unit it requires failed at boot.
 - On servers, writes the Pod Security Admission configuration and audit policy
   that k3s reads.
 
@@ -65,7 +67,9 @@ that doesn't have k3s yet, so k3s finds its configuration when it first starts.
 | `ubuntu_k3s_node_cachefilesd_limits` | Run 25%, cull 20%, stop 15%, for blocks and files | Free space on the cache's file system at which cachefilesd stops culling, starts culling and stops caching. Above kubelet's eviction threshold of 10%, since the cache shares the file system with k3s |
 | `ubuntu_k3s_node_mount_watchdog_paths` | `[]` | Mount points to check. See [Mount watchdogs](#mount-watchdogs) |
 | `ubuntu_k3s_node_stop_pods_at_shutdown` | `true` | Stop the k3s pods at shutdown. See [Stopping pods at shutdown](#stopping-pods-at-shutdown) |
-| `ubuntu_k3s_node_k3s_service` | `k3s.service` | The k3s unit, which the pods are stopped after |
+| `ubuntu_k3s_node_retry_k3s_start` | `true` | Start k3s again until it starts. See [Starting k3s again](#starting-k3s-again) |
+| `ubuntu_k3s_node_retry_k3s_start_interval` | `30` | Seconds between attempts to start k3s |
+| `ubuntu_k3s_node_k3s_service` | `k3s.service` | The k3s unit, which the pods are stopped after and which is started again |
 | `ubuntu_k3s_node_k3s_killall` | `/usr/local/bin/k3s-killall.sh` | The script that stops k3s and its pods |
 | `ubuntu_k3s_node_psa_defaults` | Enforce `privileged`, audit and warn `baseline` | Pod Security Admission defaults for namespaces without their own labels |
 | `ubuntu_k3s_node_psa_exempt_namespaces` | `[kube-system]` | Namespaces that Pod Security Admission doesn't check |
@@ -325,14 +329,42 @@ units with those names. Stopping it by hand also stops the pods.
 Turning it off disables and deletes the unit without stopping it. The unit that's
 already loaded may still run once, at the next shutdown.
 
+## Starting k3s again
+
+k3s can require units of its own, such as the mounts of its storage, for example
+with `Requires=` and `After=` in a drop-in. When one of them fails, systemd logs
+`Dependency failed for k3s.service` and leaves k3s stopped. It doesn't try again,
+and k3s's `Restart=` doesn't apply, because k3s never ran. An OCFS2 mount at boot
+fails like this when another node still holds a connection to this one from before
+the reboot, although it mounts a minute later.
+
+With `ubuntu_k3s_node_retry_k3s_start`, the role installs and enables
+`retry-k3s-start.service`, wanted by `ubuntu_k3s_node_k3s_service`. It starts
+whenever k3s is started, after k3s's start job finishes, and runs `systemctl start`
+on k3s every `ubuntu_k3s_node_retry_k3s_start_interval` seconds until it succeeds.
+Each attempt also starts the failed units k3s requires again. When k3s is already
+running, it exits at once. Its name doesn't start with `k3s`, because
+`k3s-killall.sh` stops the units with those names.
+
+The role only enables it, so it doesn't start k3s on a node where k3s is stopped or
+not installed yet. While k3s keeps failing to start, the unit keeps trying: stop
+`retry-k3s-start.service` to stop it, for example before stopping k3s by hand.
+To see the attempts:
+
+```shell
+journalctl -b -u retry-k3s-start.service -u k3s.service
+```
+
+Turning it off disables and deletes the unit.
+
 ## Behaviour
 
 - **Idempotent:** yes.
 - **Atomic:** no.
 - **Check mode:** yes.
 - **Applied right away:** packages, units, sysctl settings, the cachefilesd service
-  and its limits, the unit that stops the pods at shutdown, containerd's
-  AppArmor profile, and the systemd-networkd settings for Cilium.
+  and its limits, the units that stop the pods at shutdown and start k3s again,
+  containerd's AppArmor profile, and the systemd-networkd settings for Cilium.
 - **Applied at reboot:** the module blacklist, for which the initramfs is updated,
   the Cilium modules, the NVIDIA driver, and the removal of containerd's AppArmor
   profile.

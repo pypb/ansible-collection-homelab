@@ -1,0 +1,16 @@
+# {{ ansible_managed }}
+# When a unit that k3s requires, such as a mount, fails at boot, systemd doesn't
+# start k3s and doesn't try again. This unit is wanted by k3s, so it starts after
+# k3s's start job, even when that failed, and starts k3s until it succeeds. Once
+# k3s is running, it does nothing. Starting k3s again also retries the units it
+# requires.
+[Unit]
+Description=Start k3s again until it starts
+After={{ ubuntu_k3s_node_k3s_service }}
+
+[Service]
+Type=exec
+ExecStart=/bin/sh -c 'until systemctl start {{ ubuntu_k3s_node_k3s_service }}; do sleep {{ ubuntu_k3s_node_retry_k3s_start_interval }}; done'
+
+[Install]
+WantedBy={{ ubuntu_k3s_node_k3s_service }}

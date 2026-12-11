@@ -141,6 +141,11 @@ ubuntu_k3s_node_mount_watchdog_paths: []
 # that OCFS2 and other shared file systems unmount cleanly. k3s leaves them running.
 ubuntu_k3s_node_stop_pods_at_shutdown: true
 
+# Start k3s again, every interval in seconds, when it couldn't start because a unit
+# it requires failed, such as a mount at boot. systemd doesn't retry that by itself.
+ubuntu_k3s_node_retry_k3s_start: true
+ubuntu_k3s_node_retry_k3s_start_interval: 30
+
 # The k3s unit, and the script that stops k3s and its pods, as the k3s install script
 # names them.
 ubuntu_k3s_node_k3s_service: k3s.service
