@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.12.0
+=======
+
+Bugfixes
+--------
+
+- upgrade - reboot a host when one of ``upgrade_kernel_modules`` isn't loaded, and fail when it still isn't after the reboot. A driver installed for the running kernel, such as one that had been kept back, asks for no reboot, so the playbook passed while the node had no driver.
+
 v0.11.0
 =======
 
