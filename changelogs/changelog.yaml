@@ -25,6 +25,16 @@ releases:
     fragments:
     - nvidia_kernel_upgrades.yml
     release_date: '2026-12-11'
+  0.12.0:
+    changes:
+      bugfixes:
+      - upgrade - reboot a host when one of ``upgrade_kernel_modules`` isn't loaded,
+        and fail when it still isn't after the reboot. A driver installed for the
+        running kernel, such as one that had been kept back, asks for no reboot, so
+        the playbook passed while the node had no driver.
+    fragments:
+    - upgrade_reboot_unloaded_modules.yml
+    release_date: '2026-12-11'
   0.2.0:
     changes:
       minor_changes:
