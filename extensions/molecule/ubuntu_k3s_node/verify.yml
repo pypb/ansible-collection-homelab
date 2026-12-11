@@ -145,12 +145,24 @@
       ansible.builtin.assert:
         that: __molecule_stop_pods['stdout_lines'] | sort == ['ActiveState=active', 'UnitFileState=enabled']
 
-    - name: Turn Cilium and stopping the pods off again
+    - name: Read the state of the unit that starts k3s again
+      ansible.builtin.command:
+        argv: [systemctl, show, --property=UnitFileState, --property=ActiveState, retry-k3s-start.service]
+      register: __molecule_retry_start
+      changed_when: false
+
+    # Only enabled: started, it would try to start k3s, which isn't installed here.
+    - name: Check the unit that starts k3s again is enabled and not started
+      ansible.builtin.assert:
+        that: __molecule_retry_start['stdout_lines'] | sort == ['ActiveState=inactive', 'UnitFileState=enabled']
+
+    - name: Turn Cilium, stopping the pods and starting k3s again off
       ansible.builtin.include_role:
         name: pypb.homelab.ubuntu_k3s_node
       vars:
         ubuntu_k3s_node_cilium: false
         ubuntu_k3s_node_stop_pods_at_shutdown: false
+        ubuntu_k3s_node_retry_k3s_start: false
 
     - name: Look for the Cilium files
       ansible.builtin.stat:
@@ -160,6 +172,7 @@
         - /etc/modules-load.d/cilium.conf
         - /etc/systemd/networkd.conf.d/cilium.conf
         - /etc/systemd/system/stop-k3s-pods.service
+        - /etc/systemd/system/retry-k3s-start.service
       register: __molecule_cilium_files
 
     - name: Check the Cilium files and the unit were removed

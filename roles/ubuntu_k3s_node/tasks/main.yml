@@ -16,12 +16,14 @@
          and ubuntu_k3s_node_cachefilesd_limits['fstop'] < ubuntu_k3s_node_cachefilesd_limits['fcull']
          < ubuntu_k3s_node_cachefilesd_limits['frun'] < 100)
         or not ubuntu_k3s_node_cachefilesd | bool
+      - ubuntu_k3s_node_retry_k3s_start_interval | int > 0
+        or not ubuntu_k3s_node_retry_k3s_start | bool
     fail_msg: >-
       This role supports Ubuntu only. ubuntu_k3s_node_blacklisted_modules must not
       contain any of ubuntu_k3s_node_cilium_modules when ubuntu_k3s_node_cilium is true.
       ubuntu_k3s_node_mount_watchdog_paths must be absolute, without whitespace, quotes,
       % or backslashes. ubuntu_k3s_node_cachefilesd_limits must have stop < cull < run < 100
-      for blocks and files.
+      for blocks and files. ubuntu_k3s_node_retry_k3s_start_interval must be positive.
     quiet: true
 
 - name: Manage packages
