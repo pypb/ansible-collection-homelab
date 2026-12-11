@@ -52,39 +52,36 @@ jobs:
       - run: ansible-test units --venv --python 3.14 --requirements
         working-directory: ansible_collections/pypb/homelab
 
+  # The molecule scenarios a pull request can affect; see molecule_scenarios.py.
+  # A push to main runs them all.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      scenarios: ${{ steps.select.outputs.scenarios }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: select
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            scenarios=$(git diff --name-only "$BASE"...HEAD | python3 .github/molecule_scenarios.py)
+          else
+            scenarios=$(python3 .github/molecule_scenarios.py --all)
+          fi
+          echo "scenarios=$scenarios" >> "$GITHUB_OUTPUT"
+          echo "Molecule scenarios: $scenarios" >> "$GITHUB_STEP_SUMMARY"
+
   molecule:
+    needs: changes
+    if: needs.changes.outputs.scenarios != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        scenario:
-          - restic_server_users
-          - restic_backup
-          - restic_k8up_users
-          - smtp_client
-          - acme_certificates
-          - ubuntu_k3s_node
-          - ocfs2
-          - iscsi_initiator
-          - server_baseline
-          - server_hardening
-          - swap
-          - unattended_upgrades
-          - chrony
-          - users
-          - nftables
-          - fail2ban
-          - wireguard
-          - haproxy
-          - haproxy_geoip
-          - unbound
-          - dns
-          - lego
-          - step_ca
-          - docker_traefik
-          - routeros_config
-          - site
-          - upgrade
+        scenario: ${{ fromJSON(needs.changes.outputs.scenarios) }}
     env:
       ANSIBLE_COLLECTIONS_PATH: ${{ github.workspace }}
     steps:

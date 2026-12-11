@@ -103,7 +103,8 @@ releases.
 - Role names are snake_case. Each role has `meta/argument_specs.yml`.
 - Document collection-wide variables in `README.md`, since they are referenced
   from role defaults rather than declared explicitly.
-- When adding a role, also add a scenario in `extensions/molecule/` and list it in
-  the molecule job in `.github/workflows/ci.yml`.
+- When adding a role, also add a scenario in `extensions/molecule/`. CI finds the
+  scenarios itself, and on a pull request runs only those whose roles, playbooks
+  or files changed (`.github/molecule_scenarios.py`).
 - This repo is public. Keep homelab-specific hostnames and values out of it, and
   copy roles in as clean files rather than importing their git history.
