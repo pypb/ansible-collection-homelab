@@ -6,7 +6,8 @@
 # The reboot goes through the ubuntu_k3s_node role's reboot entry point. On k3s
 # nodes, it stops k3s and its pods and unmounts OCFS2 first, and waits for servers
 # to be Ready before the next host. On other hosts, it's a plain reboot. A host
-# isn't rebooted when the newest kernel lacks one of upgrade_kernel_modules.
+# isn't rebooted when the newest kernel lacks one of upgrade_kernel_modules, and
+# is when one of them isn't loaded, after which it fails if it still isn't.
 - name: Upgrade servers one at a time
   hosts: "{{ upgrade_hosts | default('servers') }}"
   become: true
@@ -93,6 +94,14 @@
              | rejectattr('rc', 'eq', 0)
              | map(attribute='item') | list }}
 
+    # A driver installed for the running kernel, such as after it was kept back,
+    # asks for no reboot, and the kernel is already the newest one.
+    - name: Look for the required kernel modules among the loaded ones
+      ansible.builtin.stat:
+        path: /sys/module/{{ item }}
+      loop: "{{ __upgrade_kernel_modules }}"
+      register: __upgrade_loaded_modules
+
     - name: Reboot
       ansible.builtin.include_role:
         name: pypb.homelab.ubuntu_k3s_node
@@ -103,12 +112,40 @@
         ubuntu_k3s_node_reboot_unmount_paths: >-
           {{ (ocfs2_mounts | default([]) | map(attribute='path') | list)
              if (ubuntu_k3s_node_ocfs2 | default(false) | bool) else [] }}
+        __upgrade_unloaded_modules: &upgrade_unloaded_modules >-
+          {{ __upgrade_loaded_modules['results'] | default([])
+             | rejectattr('stat.exists')
+             | map(attribute='item') | list }}
       when:
         - upgrade_reboot | default(true) | bool
         - >-
           __upgrade_reboot_required['stat']['exists']
           or (__upgrade_newest_kernel['stdout'] | length > 0
               and __upgrade_newest_kernel['stdout'] != ansible_facts['kernel'])
+          or __upgrade_unloaded_modules | length > 0
+
+    # So that a run doesn't pass while, for example, a GPU node has no driver.
+    - name: Look for the required kernel modules after the reboot
+      ansible.builtin.stat:
+        path: /sys/module/{{ item }}
+      loop: "{{ __upgrade_kernel_modules }}"
+      register: __upgrade_loaded_modules
+      when:
+        - upgrade_reboot | default(true) | bool
+        - not ansible_check_mode
+
+    - name: Check the required kernel modules are loaded
+      ansible.builtin.assert:
+        that: __upgrade_unloaded_modules | length == 0
+        fail_msg: >-
+          The {{ __upgrade_unloaded_modules | join(', ') }} module isn't loaded,
+          even after a reboot. Look at the kernel log for why it didn't load.
+        quiet: true
+      vars:
+        __upgrade_unloaded_modules: *upgrade_unloaded_modules
+      when:
+        - upgrade_reboot | default(true) | bool
+        - not ansible_check_mode
 
   handlers:
     - name: Empty the package cache
