@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.10.0
+=======
+
+Minor Changes
+-------------
+
+- ubuntu_k3s_node - add ``retry-k3s-start.service``, wanted by k3s and on by default with ``ubuntu_k3s_node_retry_k3s_start``, which starts k3s again every 30 seconds until it starts. systemd doesn't start k3s, and doesn't try again, when a unit that k3s requires fails, such as an OCFS2 mount at boot.
+
 v0.9.0
 ======
 
