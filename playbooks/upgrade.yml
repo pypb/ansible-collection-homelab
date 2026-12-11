@@ -5,12 +5,20 @@
 #
 # The reboot goes through the ubuntu_k3s_node role's reboot entry point. On k3s
 # nodes, it stops k3s and its pods and unmounts OCFS2 first, and waits for servers
-# to be Ready before the next host. On other hosts, it's a plain reboot.
+# to be Ready before the next host. On other hosts, it's a plain reboot. A host
+# isn't rebooted when the newest kernel lacks one of upgrade_kernel_modules.
 - name: Upgrade servers one at a time
   hosts: "{{ upgrade_hosts | default('servers') }}"
   become: true
   serial: 1
   max_fail_percentage: 0
+  vars:
+    # Nodes with the NVIDIA driver of the ubuntu_k3s_node role need dist-upgrade:
+    # a new driver branch can replace packages, which a safe upgrade keeps back
+    # while it upgrades the kernel.
+    __upgrade_nvidia: "{{ ubuntu_k3s_node_nvidia | default(false) | bool }}"
+    __upgrade_mode: "{{ upgrade_mode | default('dist' if __upgrade_nvidia else 'safe') }}"
+    __upgrade_kernel_modules: "{{ upgrade_kernel_modules | default(['nvidia'] if __upgrade_nvidia else []) }}"
   tasks:
     - name: Check the distribution
       ansible.builtin.assert:
@@ -18,9 +26,15 @@
         fail_msg: This playbook supports Debian and Ubuntu only.
         quiet: true
 
+    - name: Check the upgrade mode
+      ansible.builtin.assert:
+        that: __upgrade_mode in ['safe', 'dist']
+        fail_msg: upgrade_mode must be safe or dist.
+        quiet: true
+
     - name: Upgrade all packages
       ansible.builtin.apt:
-        upgrade: safe
+        upgrade: "{{ __upgrade_mode }}"
         update_cache: true
         cache_valid_time: "{{ upgrade_cache_valid_time | default(3600) }}"
       notify: Empty the package cache
@@ -50,6 +64,34 @@
       register: __upgrade_newest_kernel
       changed_when: false
       check_mode: false
+
+    # Without them, the host would boot a kernel without, for example, its GPU
+    # driver. It keeps running the old kernel until the modules are installed.
+    - name: Look for the required kernel modules in the newest kernel
+      ansible.builtin.command:
+        argv: [modinfo, -k, "{{ __upgrade_newest_kernel['stdout'] }}", -F, filename, "{{ item }}"]
+      loop: "{{ __upgrade_kernel_modules }}"
+      register: __upgrade_module_info
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when: __upgrade_newest_kernel['stdout'] | length > 0
+
+    - name: Check the newest kernel has the required kernel modules
+      ansible.builtin.assert:
+        that: __upgrade_missing_modules | length == 0
+        fail_msg: >-
+          Kernel {{ __upgrade_newest_kernel['stdout'] }} has no
+          {{ __upgrade_missing_modules | join(', ') }} module, so the host isn't
+          rebooted. Install the modules for that kernel, for example with
+          apt-get dist-upgrade, before the host reboots for any other reason.
+        quiet: true
+      vars:
+        __upgrade_missing_modules: >-
+          {{ __upgrade_module_info['results'] | default([])
+             | rejectattr('skipped', 'defined')
+             | rejectattr('rc', 'eq', 0)
+             | map(attribute='item') | list }}
 
     - name: Reboot
       ansible.builtin.include_role:

@@ -10,6 +10,7 @@ __ubuntu_k3s_node_install: >-
 
 __ubuntu_k3s_node_nvidia_install: >-
   {{ ubuntu_k3s_node_nvidia_driver_packages + ubuntu_k3s_node_nvidia_toolkit_packages }}
+__ubuntu_k3s_node_nvidia_unattended_upgrades_conf: /etc/apt/apt.conf.d/53ubuntu-k3s-node-nvidia
 
 __ubuntu_k3s_node_purge: >-
   {{ ubuntu_k3s_node_conflicting_packages + ubuntu_k3s_node_unneeded_packages }}

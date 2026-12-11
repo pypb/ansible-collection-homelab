@@ -59,6 +59,7 @@ that doesn't have k3s yet, so k3s finds its configuration when it first starts.
 | `ubuntu_k3s_node_nvidia_toolkit_packages` | `[nvidia-container-toolkit]` | Packages from NVIDIA's repository |
 | `ubuntu_k3s_node_nvidia_repo_url` | NVIDIA's stable repository | URI of the NVIDIA Container Toolkit repository |
 | `ubuntu_k3s_node_nvidia_repo_key_url` | NVIDIA's key | URL of the repository's signing key |
+| `ubuntu_k3s_node_nvidia_unattended_upgrades_blacklist` | `[linux-, nvidia-, libnvidia-]` | Packages unattended-upgrades leaves alone. See [NVIDIA GPUs](#nvidia-gpus) |
 | `ubuntu_k3s_node_storage_dir` | `/srv/k8s-storage` | Directory for local persistent storage |
 | `ubuntu_k3s_node_config_dir` | `/etc/k8s` | Directory for node configuration, such as `resolv.conf` |
 | `ubuntu_k3s_node_resolvers` | `[]` | Nameservers for `resolv.conf` in the configuration directory. Not written when empty |
@@ -270,6 +271,23 @@ Pods only get the GPU through that runtime. In the cluster, add a `RuntimeClass`
 with the handler `nvidia`, and the NVIDIA device plugin, which advertises the
 `nvidia.com/gpu` resource. Alternatively, start k3s with `default-runtime: nvidia`
 on the node.
+
+### Kernel upgrades
+
+The driver's modules are built for one kernel, so the kernel and the driver have
+to be upgraded together. unattended-upgrades can't do that: it doesn't install new
+packages, and the driver's packages sometimes need one, such as when Ubuntu moves
+a driver branch to a newer one. It then upgrades the kernel, keeps the driver
+back, and the node reboots into a kernel without the driver. Pods that ask for
+`nvidia.com/gpu` are then refused.
+
+So the role writes `/etc/apt/apt.conf.d/53ubuntu-k3s-node-nvidia`, which keeps
+unattended-upgrades away from the packages in
+`ubuntu_k3s_node_nvidia_unattended_upgrades_blacklist`: those starting with
+`linux-`, `nvidia-` and `libnvidia-`. Other updates still install. The kernel and
+driver are upgraded by the [`pypb.homelab.upgrade`](../../playbooks/upgrade.yml)
+playbook, which runs `apt-get dist-upgrade` on these nodes and doesn't reboot
+when the newest kernel has no `nvidia` module.
 
 Setting it back to false changes nothing that's already installed.
 

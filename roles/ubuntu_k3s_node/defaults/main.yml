@@ -99,6 +99,17 @@ ubuntu_k3s_node_nvidia_driver_packages:
   - "nvidia-headless-no-dkms-{{ ubuntu_k3s_node_nvidia_driver_version }}-server"
   - "nvidia-utils-{{ ubuntu_k3s_node_nvidia_driver_version }}-server"
 
+# Packages that unattended-upgrades leaves alone, as regular expressions matched at
+# the start of package names. It upgrades a kernel without the driver modules for
+# it when the driver's packages need a package that isn't installed yet, and the
+# node then reboots into a kernel without the driver. Upgrade these with the
+# pypb.homelab.upgrade playbook, which upgrades them together. Empty removes the
+# setting.
+ubuntu_k3s_node_nvidia_unattended_upgrades_blacklist:
+  - linux-
+  - nvidia-
+  - libnvidia-
+
 # Packages from NVIDIA's repository, and the repository with its signing key.
 ubuntu_k3s_node_nvidia_toolkit_packages:
   - nvidia-container-toolkit

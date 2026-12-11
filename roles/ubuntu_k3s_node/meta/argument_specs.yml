@@ -145,6 +145,14 @@ argument_specs:
         type: str
         default: https://nvidia.github.io/libnvidia-container/gpgkey
         description: URL of the key the repository is signed with.
+      ubuntu_k3s_node_nvidia_unattended_upgrades_blacklist:
+        type: list
+        elements: str
+        default: [linux-, nvidia-, libnvidia-]
+        description:
+          - Packages that unattended-upgrades leaves alone on a node with the NVIDIA driver, as regular expressions matched at the start of package names.
+          - Keeps it from upgrading the kernel without the driver modules for it. Upgrade these with the C(pypb.homelab.upgrade) playbook.
+          - Empty removes the setting.
       ubuntu_k3s_node_storage_dir:
         type: path
         default: /srv/k8s-storage
