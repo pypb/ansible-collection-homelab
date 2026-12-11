@@ -1,9 +1,0 @@
----
-minor_changes:
-  - ubuntu_k3s_node - with ``ubuntu_k3s_node_nvidia``, keep unattended-upgrades away from the kernel and NVIDIA driver
-    packages, listed in ``ubuntu_k3s_node_nvidia_unattended_upgrades_blacklist``. It upgraded the kernel while keeping
-    back a driver whose new branch needed a new package, and the node rebooted into a kernel without the driver.
-  - upgrade - add ``upgrade_mode``, ``dist`` on nodes with ``ubuntu_k3s_node_nvidia`` and ``safe`` elsewhere, so that a
-    new NVIDIA driver branch is installed with the kernel.
-  - upgrade - add ``upgrade_kernel_modules``, ``[nvidia]`` on nodes with ``ubuntu_k3s_node_nvidia``. A host whose newest
-    kernel lacks one of them fails instead of rebooting.
