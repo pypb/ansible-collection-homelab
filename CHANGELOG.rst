@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.13.0
+=======
+
+Minor Changes
+-------------
+
+- swap - install ``linux-modules-extra`` on Ubuntu when the running kernel or the newest installed one has no ``zram`` module, instead of failing. The newest kernel, which the next boot uses, is now checked too.
+
 v0.12.0
 =======
 
