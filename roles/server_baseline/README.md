@@ -16,10 +16,12 @@ the roles that give it a purpose:
   modes and owners of files. See [Hardening](#hardening).
 - Writes the message of the day and the login banners.
 - Sets the kernel consoles and the GRUB menu, or the consoles on a Raspberry Pi's
-  kernel command line. See [Consoles and boot menu](#consoles-and-boot-menu).
+  kernel command line, and turns off resuming from hibernation in the initramfs.
+  See [Consoles and boot menu](#consoles-and-boot-menu).
 
 Most settings are left alone until you set them. The defaults only install and
-purge packages, turn off ICMP redirects, and keep motd-news as it is.
+purge packages, turn off ICMP redirects, turn off resuming from hibernation, and
+keep motd-news as it is.
 
 ## Requirements
 
@@ -69,6 +71,7 @@ purge packages, turn off ICMP redirects, and keep motd-news as it is.
 | `server_baseline_grub_timeout` | Not set | Seconds GRUB shows its menu for |
 | `server_baseline_grub_terminals` | `[]` | GRUB terminals, such as `[console, serial]` |
 | `server_baseline_grub_serial_command` | `serial --unit=0 --speed=115200` | GRUB serial port settings |
+| `server_baseline_initramfs_resume` | `none` | `RESUME` in `/etc/initramfs-tools/conf.d/resume`. `none` turns hibernation off. See [Resume device](#resume-device) |
 
 Variables that are empty or not set aren't managed: the role leaves those files
 and settings as they are.
@@ -206,6 +209,19 @@ file, keeping a backup. The GRUB settings don't apply.
 Hosts with neither are reported and skipped. All console changes take effect at
 the next boot.
 
+### Resume device
+
+Without a `RESUME` setting, initramfs-tools picks a swap device to resume from
+after hibernation. With encrypted swap opened with a random key, as the
+[swap](../swap/README.md) role sets up, `update-initramfs` then warns that it
+can't resolve the device or that the device uses a key file. An initramfs that
+has a resume device can also wait for it at boot.
+
+The role writes `RESUME=none` to `/etc/initramfs-tools/conf.d/resume`, replacing
+the file the installer writes for a swap partition, and updates the initramfs.
+Servers don't hibernate. Set `server_baseline_initramfs_resume` to a device, such
+as `UUID=...`, for a host that does. Hosts without initramfs-tools are skipped.
+
 ## Behaviour
 
 - **Idempotent:** yes.
@@ -214,10 +230,10 @@ the next boot.
   the time zone and sudo, are skipped.
 - **Applied right away:** packages, sysctl settings, journald settings, the time
   zone, resolv.conf and the other files.
-- **Applied at the next boot:** `/tmp` as tmpfs, the kernel consoles and the GRUB
-  settings.
+- **Applied at the next boot:** `/tmp` as tmpfs, the kernel consoles, the GRUB
+  settings and the resume device, for which the initramfs is updated.
 - **Replaced files:** resolv.conf, `/etc/mailname`, the sysctl file, the journald and coredump files, the GRUB file,
-  `/etc/sudoers.d/timeout`, `/etc/vim/vimrc.local`, and the motd and banner files
+  `/etc/initramfs-tools/conf.d/resume`, `/etc/sudoers.d/timeout`, `/etc/vim/vimrc.local`, and the motd and banner files
   that are set are replaced in full. Only the `127.0.1.1` line of `/etc/hosts` changes, and it's never added, since
   hosts such as Proxmox VE need their name to resolve to their real address.
 - **Rollback:** none. Purged packages have to be installed again by hand, deleted

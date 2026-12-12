@@ -59,6 +59,26 @@
         __args: "{{ (__server_baseline_cmdline['content'] | b64decode).split() }}"
         __consoles: "{{ server_baseline_kernel_consoles | map('regex_replace', '^', 'console=') | list }}"
 
+# Hosts without initramfs-tools, such as containers, have no directory.
+- name: Look for the initramfs configuration
+  ansible.builtin.stat:
+    path: /etc/initramfs-tools/conf.d
+  register: __server_baseline_initramfs_conf
+  when: server_baseline_initramfs_resume | length > 0
+
+# Replaces the file the installer writes for the swap partition.
+- name: Set the initramfs resume device
+  ansible.builtin.template:
+    src: initramfs-resume.j2
+    dest: /etc/initramfs-tools/conf.d/resume
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Update the initramfs for the baseline resume device
+  when:
+    - server_baseline_initramfs_resume | length > 0
+    - __server_baseline_initramfs_conf['stat']['isdir'] | default(false)
+
 - name: Report a boot loader the role can't configure
   ansible.builtin.debug:
     msg: >-

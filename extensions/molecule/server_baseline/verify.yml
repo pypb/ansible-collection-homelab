@@ -173,6 +173,19 @@
           ['console=ttyS0 console=tty1', 'net.ifnames=0', '5', 'menu', 'console serial', 'serial --unit=0 --speed=115200']
       when: __molecule_grub | bool
 
+    - name: Read the initramfs resume device
+      ansible.builtin.command:
+        argv: [grep, -v, '^#', /etc/initramfs-tools/conf.d/resume]
+      register: __molecule_resume
+      changed_when: false
+      failed_when: false
+
+    - name: Check the resume device replaced the installer's
+      ansible.builtin.assert:
+        that: >-
+          __molecule_resume['stdout'] == 'RESUME=none' if inventory_hostname == 'baseline-debian13'
+          else __molecule_resume['rc'] == 2
+
     - name: Read the Raspberry Pi kernel command line
       ansible.builtin.slurp:
         src: /boot/firmware/cmdline.txt
