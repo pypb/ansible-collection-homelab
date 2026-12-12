@@ -14,8 +14,10 @@ Sets up swap in compressed RAM, and optionally encrypted swap on disk:
 
 - ansible-core 2.21 or newer
 - `community.general`
-- The `zram` kernel module, for zram swap. The role checks for it. On Ubuntu's
-  `-generic` kernels, it's in `linux-modules-extra`.
+- The `zram` kernel module, for zram swap, in the running kernel and the newest
+  installed one, which the next boot uses. On Ubuntu's `-generic` kernels, it's
+  in `linux-modules-extra`, which the role installs when it's missing. The role
+  fails when a kernel still has no module.
 
 ## Supported platforms
 
@@ -118,6 +120,8 @@ every boot.
   next boot.
 - **Containers:** only the files are written, since a container can't set up
   swap, and shares its host's sysctl settings.
+- **Kernels installed later:** a kernel without the module boots without zram
+  swap until the role runs again and installs it.
 - **Replaced files:** `/etc/systemd/zram-generator.conf` and the sysctl file.
   Only the role's lines in `/etc/fstab` and `/etc/crypttab` change.
 - **Rollback:** set `swap_zram_enabled` and `swap_encrypted_enabled` to false.

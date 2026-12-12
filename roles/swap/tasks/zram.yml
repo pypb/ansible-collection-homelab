@@ -11,24 +11,56 @@
 - name: Set up zram swap
   when: swap_zram_enabled | bool
   block:
-    # Ubuntu's -generic kernels have it in linux-modules-extra.
-    - name: Look for the zram kernel module
-      ansible.builtin.command:
-        argv: [modinfo, --field, name, zram]
-      register: __swap_zram_module
-      changed_when: false
-      failed_when: false
-      check_mode: false
+    - name: Check the zram kernel module
       when: not __swap_container | bool
+      block:
+        - name: List the installed kernels
+          ansible.builtin.command:
+            argv: [linux-version, list]
+          register: __swap_kernels
+          changed_when: false
+          check_mode: false
 
-    - name: Check that the kernel has zram
-      ansible.builtin.assert:
-        that: __swap_zram_module['rc'] == 0
-        fail_msg: >-
-          The running kernel, {{ ansible_facts['kernel'] }}, has no zram module. On
-          Ubuntu, install linux-modules-extra for it, or set swap_zram_enabled to false.
-        quiet: true
-      when: not __swap_container | bool
+        # The running kernel, and the newest one, which the next boot uses.
+        - name: Look for the zram module in the running and next kernel
+          ansible.builtin.command:
+            argv: [modinfo, -k, "{{ item }}", -n, zram]
+          loop: "{{ [ansible_facts['kernel'], __swap_kernels['stdout_lines'] | community.general.version_sort | last] | unique }}"
+          register: __swap_zram_module
+          changed_when: false
+          failed_when: false
+          check_mode: false
+
+        # Ubuntu's -generic kernels have it in the extra modules package, which
+        # linux-virtual leaves out. Debian's kernels include it.
+        - name: Install the extra kernel modules that include zram
+          ansible.builtin.apt:
+            name: "{{ __swap_zram_missing | map('regex_replace', '^', 'linux-modules-extra-') | list }}"
+            state: present
+            update_cache: true
+            cache_valid_time: 3600
+          when:
+            - ansible_facts['distribution'] == 'Ubuntu'
+            - __swap_zram_missing | length > 0
+
+        # In check mode on Ubuntu, the packages weren't installed.
+        - name: Look for the zram module again
+          ansible.builtin.command:
+            argv: [modinfo, -k, "{{ item }}", -n, zram]
+          loop: "{{ __swap_zram_missing }}"
+          register: __swap_zram_module_again
+          changed_when: false
+          failed_when: false
+          check_mode: false
+          when: not ansible_check_mode or ansible_facts['distribution'] != 'Ubuntu'
+
+        - name: Check that the kernels have zram
+          ansible.builtin.assert:
+            that: __swap_zram_module_again['results'] | selectattr('rc', 'defined') | selectattr('rc', 'ne', 0) | list | length == 0
+            fail_msg: >-
+              The kernels {{ __swap_zram_module_again['results'] | selectattr('rc', 'defined') | selectattr('rc', 'ne', 0)
+              | map(attribute='item') | join(', ') }} have no zram module. Set swap_zram_enabled to false.
+            quiet: true
 
     - name: Install systemd-zram-generator
       ansible.builtin.apt:

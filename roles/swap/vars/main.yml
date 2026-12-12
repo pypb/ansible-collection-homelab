@@ -1,5 +1,6 @@
 ---
 __swap_required_facts:
+  - distribution
   - distribution_release
   - kernel
   - os_family
@@ -10,6 +11,9 @@ __swap_required_facts:
 __swap_container: >-
   {{ ansible_facts['virtualization_role'] == 'guest'
      and ansible_facts['virtualization_type'] in ['container', 'containerd', 'docker', 'lxc', 'openvz', 'podman', 'systemd-nspawn'] }}
+
+# Kernels, from the running and the next one, whose zram module wasn't found.
+__swap_zram_missing: "{{ __swap_zram_module['results'] | selectattr('rc', 'ne', 0) | map(attribute='item') | list }}"
 
 __swap_zram_conf: /etc/systemd/zram-generator.conf
 __swap_zram_setup_unit: /usr/lib/systemd/system/systemd-zram-setup@.service

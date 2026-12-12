@@ -1,0 +1,4 @@
+---
+minor_changes:
+  - swap - install ``linux-modules-extra`` on Ubuntu when the running kernel or the newest installed one has no ``zram``
+    module, instead of failing. The newest kernel, which the next boot uses, is now checked too.
