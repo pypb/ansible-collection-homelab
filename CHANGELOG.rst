@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.14.0
+=======
+
+Minor Changes
+-------------
+
+- server_baseline - write ``RESUME=none`` to ``/etc/initramfs-tools/conf.d/resume`` by default and update the initramfs, so that the initramfs doesn't look for a swap device to resume from, such as the swap role's encrypted swap. Set ``server_baseline_initramfs_resume`` to a device for a host that hibernates, or to an empty string to leave the file alone.
+
 v0.13.0
 =======
 
