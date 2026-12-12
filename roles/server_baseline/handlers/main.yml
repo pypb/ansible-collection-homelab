@@ -10,6 +10,12 @@
     name: systemd-journald
     state: restarted
 
+- name: Update the initramfs for the baseline resume device
+  ansible.builtin.command:
+    argv: [update-initramfs, -u]
+    removes: /usr/sbin/update-initramfs
+  changed_when: true
+
 # Containers have no GRUB installed.
 - name: Update GRUB for the baseline consoles
   ansible.builtin.command:

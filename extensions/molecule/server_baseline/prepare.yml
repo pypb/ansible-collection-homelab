@@ -44,13 +44,14 @@
         dest: /etc/hosts
         mode: "0644"
 
-    - name: Create the NetworkManager, dhclient and GRUB configuration directories
+    - name: Create the NetworkManager, dhclient, GRUB and initramfs configuration directories
       ansible.builtin.file:
         path: "{{ item }}"
         state: directory
         mode: "0755"
       loop: "{{ ['/etc/NetworkManager/conf.d', '/etc/dhcp/dhclient-enter-hooks.d']
-                + (['/etc/default/grub.d'] if __molecule_grub | bool else ['/boot/firmware']) }}"
+                + (['/etc/default/grub.d'] if __molecule_grub | bool else ['/boot/firmware'])
+                + (['/etc/initramfs-tools/conf.d'] if inventory_hostname == 'baseline-debian13' else []) }}"
 
     - name: Write GRUB settings like a cloud image
       ansible.builtin.copy:
@@ -81,6 +82,14 @@
         dest: /boot/firmware/cmdline.txt
         mode: "0755"
       when: not __molecule_grub | bool
+
+    # The others have no initramfs-tools, like containers.
+    - name: Write a resume device like the installer
+      ansible.builtin.copy:
+        content: "RESUME=UUID=00000000-0000-0000-0000-000000000000\n"
+        dest: /etc/initramfs-tools/conf.d/resume
+        mode: "0644"
+      when: inventory_hostname == 'baseline-debian13'
 
     - name: Turn on motd-news like Ubuntu
       ansible.builtin.copy:

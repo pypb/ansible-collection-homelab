@@ -152,3 +152,9 @@ server_baseline_grub_terminals: []
 
 # GRUB serial port settings, used when server_baseline_grub_terminals has serial.
 server_baseline_grub_serial_command: serial --unit=0 --speed=115200
+
+# RESUME in /etc/initramfs-tools/conf.d/resume: the swap device the initramfs
+# resumes from after hibernation. none turns hibernation off, so that the
+# initramfs doesn't look for a swap device, such as one encrypted with a random
+# key. Not managed when empty.
+server_baseline_initramfs_resume: none
