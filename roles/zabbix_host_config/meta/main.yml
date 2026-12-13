@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: zabbix_host_config
+  namespace: pypb
+  author: pypb
+  description: Register a host in Zabbix with web and TCP checks of its services.
+  license: Apache-2.0
+  min_ansible_version: "2.21"
+  galaxy_tags:
+    - zabbix
+    - monitoring
+dependencies: []

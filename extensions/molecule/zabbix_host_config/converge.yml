@@ -1,0 +1,8 @@
+---
+- name: Converge
+  hosts: targets
+  gather_facts: false
+  tasks:
+    - name: Run the role
+      ansible.builtin.include_role:
+        name: pypb.homelab.zabbix_host_config

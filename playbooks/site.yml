@@ -284,25 +284,12 @@
             append: true
           when: site_docker | default(false) | bool
 
-    - name: Register the host in Zabbix
-      community.zabbix.zabbix_host:
-        description: "{{ zabbix_host_config_description | default(omit) }}"
-        host_name: "{{ inventory_hostname }}"
-        visible_name: "{{ inventory_hostname_short }}"
-        host_groups: "{{ zabbix_host_config_groups }}"
-        link_templates: "{{ zabbix_host_config_link_templates }}"
-        interfaces:
-          - type: agent
-            main: 1
-            useip: 0
-            dns: "{{ zabbix_host_config_interface_dns }}"
-            port: "10050"
-        # 4: certificate
-        tls_accept: 4
-        tls_connect: 4
-      # delegate_to is templated before when, so it needs a value on the hosts
-      # that skip this.
-      delegate_to: "{{ zabbix_host_config_api_host | default(inventory_hostname) }}"
+    - name: Register the host in Zabbix, with its checks
+      ansible.builtin.include_role:
+        name: pypb.homelab.zabbix_host_config
+        apply:
+          tags:
+            - zabbix_host
       tags:
         - zabbix_host
       when: site_zabbix_host | default(false) | bool

@@ -1,0 +1,9 @@
+---
+minor_changes:
+  - >-
+    zabbix_host_config - new role that registers a host in Zabbix through its API,
+    with web and TCP checks of its services, and tags what it creates
+    ``managed-by: ansible``.
+  - >-
+    site - registers hosts in Zabbix with the ``zabbix_host_config`` role, which also
+    tags them ``managed-by: ansible``.

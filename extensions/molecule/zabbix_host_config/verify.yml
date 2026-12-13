@@ -1,0 +1,105 @@
+---
+- name: Verify
+  hosts: molecule-host
+  gather_facts: false
+  vars:
+    __verify_url: http://127.0.0.1:18080/api_jsonrpc.php
+  tasks:
+    - name: Log in to the API
+      ansible.builtin.uri:
+        url: "{{ __verify_url }}"
+        method: POST
+        body_format: json
+        body:
+          jsonrpc: "2.0"
+          method: user.login
+          params:
+            username: Admin
+            password: zabbix
+          id: 1
+      register: __verify_login
+
+    - name: Read the hosts, web scenarios, items and triggers
+      ansible.builtin.uri:
+        url: "{{ __verify_url }}"
+        method: POST
+        headers:
+          Authorization: "Bearer {{ __verify_login.json.result }}"
+        body_format: json
+        body:
+          jsonrpc: "2.0"
+          method: "{{ item.method }}"
+          params: "{{ item.params | combine({'output': 'extend'}) }}"
+          id: 1
+      loop:
+        - method: host.get
+          params:
+            search:
+              host: example.test
+            selectTags: [tag, value]
+            selectHostGroups: [name]
+        - method: httptest.get
+          params:
+            selectSteps: extend
+            selectHosts: [host]
+            selectTags: [tag, value]
+        - method: item.get
+          params:
+            filter:
+              # 3: simple check
+              type: 3
+            search:
+              key_: net.tcp.service
+            selectHosts: [host]
+            selectTags: [tag, value]
+        - method: trigger.get
+          params:
+            expandExpression: true
+            selectHosts: [host]
+            selectTags: [tag, value]
+            tags:
+              - tag: managed-by
+                value: ansible
+                operator: 1
+      loop_control:
+        label: "{{ item.method }}"
+      register: __verify_objects
+
+    - name: Check what the role made
+      ansible.builtin.assert:
+        that:
+          - __hosts | map(attribute='host') | sort == ['old1.example.test', 'web1.example.test']
+          - __web1.name == 'web1'
+          - __web1.description == 'Web server'
+          - __web1.hostgroups | map(attribute='name') == ['Linux servers']
+          - "{'tag': 'managed-by', 'value': 'ansible'} in __web1.tags"
+          - "{'tag': 'role', 'value': 'web'} in __web1.tags"
+          - "{'tag': 'managed-by', 'value': 'ansible'} in __old1.tags"
+          - __httptests | map(attribute='name') | sort == ['Front page', 'Login page']
+          - __httptests | map(attribute='hosts') | map('first') | map(attribute='host') | unique == ['web1.example.test']
+          - (__httptests | selectattr('name', '==', 'Login page') | first).steps[0].required == 'Zabbix'
+          - (__httptests | selectattr('name', '==', 'Front page') | first).steps[0].url == 'http://molecule-zabbix-web:8080/'
+          - "{'tag': 'managed-by', 'value': 'ansible'} in (__httptests | first).tags"
+          - __items | map(attribute='key_') | sort == __expected_keys
+          - "__items | map(attribute='tags') | reject('contains', {'tag': 'managed-by', 'value': 'ansible'}) | list == []"
+          - __triggers | length == 5
+          - __triggers_by_name['Web check Login page failed'].priority == '4'
+          - __triggers_by_name['Web check Login page failed'].expression == 'min(/web1.example.test/web.test.fail[Login page],#2)>0'
+          - __triggers_by_name['Web check Front page failed'].priority == '3'
+          - __triggers_by_name['TCP check Database failed'].expression == 'max(/web1.example.test/net.tcp.service[tcp,molecule-zabbix-db,5432],#3)=0'
+          - __triggers_by_name['TCP check SSH failed'].expression == 'max(/old1.example.test/net.tcp.service[tcp,old1.example.test,22],#2)=0'
+          - __triggers_by_name['TCP check SSH failed'].comments == 'old1.example.test:22'
+        quiet: true
+      vars:
+        __hosts: "{{ __verify_objects.results[0].json.result }}"
+        __web1: "{{ __hosts | selectattr('host', '==', 'web1.example.test') | first }}"
+        __old1: "{{ __hosts | selectattr('host', '==', 'old1.example.test') | first }}"
+        # Templates come back too, as hosts of their own.
+        __httptests: "{{ __verify_objects.results[1].json.result | selectattr('hosts.0.host', 'search', 'example.test') }}"
+        __items: "{{ __verify_objects.results[2].json.result | selectattr('hosts.0.host', 'search', 'example.test') }}"
+        __triggers: "{{ __verify_objects.results[3].json.result }}"
+        __triggers_by_name: "{{ dict(__triggers | map(attribute='description') | zip(__triggers)) }}"
+        __expected_keys:
+          - net.tcp.service[tcp,molecule-zabbix-db,5432]
+          - net.tcp.service[tcp,molecule-zabbix-web,8080]
+          - net.tcp.service[tcp,old1.example.test,22]

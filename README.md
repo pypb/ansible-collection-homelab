@@ -52,6 +52,7 @@ ansible-galaxy collection install git+https://github.com/pypb/ansible-collection
 | [`pypb.homelab.docker_traefik`](roles/docker_traefik/README.md) | Traefik with Docker Compose, with its static configuration and files of dynamic configuration that it reloads by itself, and rotation of its log files | Debian 13, Ubuntu 24.04 and 26.04 |
 | [`pypb.homelab.ocfs2`](roles/ocfs2/README.md) | Sets up the OCFS2 cluster file system with the o2cb cluster stack, its kernel module, fencing and the mounts | Debian 13, Ubuntu 24.04 and 26.04 |
 | [`pypb.homelab.routeros_config`](roles/routeros_config/README.md) | MikroTik RouterOS configuration as code: numbered steps merged from any number of inventory variables and applied through the API, switch ports described once, SSH keys, an export before and an encrypted backup after a change | RouterOS 7 |
+| [`pypb.homelab.zabbix_host_config`](roles/zabbix_host_config/README.md) | Registers a host in Zabbix through its API, with web and TCP checks of its services, tagging what it creates `managed-by: ansible` | Zabbix 6.4 or newer |
 
 ### Playbooks
 
@@ -93,7 +94,7 @@ The phases run in this order, and the roles within a phase in the order shown:
 | services | `haproxy` | `pypb.homelab.haproxy` | `site_haproxy` |
 | services | `docker_traefik` | `pypb.homelab.docker_traefik` | `site_docker_traefik` |
 | monitoring | `zabbix_agent` | `community.zabbix.zabbix_agent`, adding the `zabbix` user to `ssl-cert`, and to `docker` when `site_docker` is true | `site_zabbix_agent` |
-| monitoring | `zabbix_host` | The `community.zabbix.zabbix_host` module | `site_zabbix_host` |
+| monitoring | `zabbix_host` | `pypb.homelab.zabbix_host_config` | `site_zabbix_host` |
 | monitoring | `alloy` | `grafana.grafana.alloy` | `site_alloy` |
 | backup | `restic_backup` | The `pypb.homelab.restic_backup` playbook | `site_restic_backup` |
 
@@ -105,10 +106,9 @@ sends zones to it, the country lists before HAProxy,
 whose configuration refers to them, Traefik and the Zabbix agent after
 Docker.
 
-`zabbix_host` registers the host through the Zabbix API host in
-`zabbix_host_config_api_host`, with `zabbix_host_config_groups`,
-`zabbix_host_config_link_templates`, `zabbix_host_config_interface_dns` and,
-optionally, `zabbix_host_config_description`.
+`zabbix_host` registers the host, with its checks, through the Zabbix API host in
+`zabbix_host_config_api_host`; see the
+[`zabbix_host_config` role](roles/zabbix_host_config/README.md).
 
 The roles from outside this collection are included when they run, so they only have
 to be installed when a host enables them. `community.zabbix` is always needed.
@@ -291,13 +291,16 @@ molecule test --scenario-name docker_traefik
 molecule test --scenario-name routeros_config
 molecule test --scenario-name site
 molecule test --scenario-name upgrade
+molecule test --scenario-name zabbix_host_config
 ```
 
 The molecule scenarios need Docker, or Podman with its API socket enabled and
 `DOCKER_HOST` pointing to it, and the `docker` command, which can be Podman's. They also
 need this collection, `ansible.posix`, `community.docker`, `community.crypto` and
-`community.general` on `ANSIBLE_COLLECTIONS_PATH`, and the `site` scenario also
-`community.zabbix`. The `dns` scenario installs `powerdns.pdns` from git itself.
+`community.general` on `ANSIBLE_COLLECTIONS_PATH`, and the `site` and
+`zabbix_host_config` scenarios also `community.zabbix`. The `zabbix_host_config`
+scenario runs a Zabbix server, its web frontend on port 18080 and PostgreSQL in
+containers. The `dns` scenario installs `powerdns.pdns` from git itself.
 The `routeros_config` scenario only works out the plan, so it
 needs no container or device.
 

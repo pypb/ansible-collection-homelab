@@ -1,0 +1,76 @@
+---
+# A Zabbix 7.0 server, its web frontend and PostgreSQL in containers. The role
+# runs against the API, so the targets are only names in the inventory.
+platforms:
+  - name: web1.example.test
+  - name: old1.example.test
+
+provisioner:
+  name: ansible
+  inventory:
+    hosts:
+      controller:
+        hosts:
+          molecule-host:
+            ansible_connection: local
+            ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      zabbix_api:
+        hosts:
+          zabbix-api.example.test:
+            ansible_connection: httpapi
+            ansible_network_os: community.zabbix.zabbix
+            ansible_host: 127.0.0.1
+            ansible_httpapi_port: 18080
+            ansible_httpapi_use_ssl: false
+            ansible_zabbix_url_path: ""
+            ansible_user: Admin
+            ansible_httpapi_pass: zabbix
+      targets:
+        vars:
+          ansible_connection: local
+          ansible_python_interpreter: "{{ ansible_playbook_python }}"
+          zabbix_host_config_api_host: zabbix-api.example.test
+          zabbix_host_config_groups:
+            - Linux servers
+          zabbix_host_config_tls_connect: 1
+          zabbix_host_config_tls_accept: 1
+        hosts:
+          web1.example.test:
+            zabbix_host_config_description: Web server
+            zabbix_host_config_tags:
+              - tag: role
+                value: web
+            zabbix_host_config_web_checks:
+              - name: Front page
+                url: http://molecule-zabbix-web:8080/
+              - name: Login page
+                url: http://molecule-zabbix-web:8080/index.php
+                required: Zabbix
+                severity: high
+            zabbix_host_config_tcp_checks:
+              - name: HTTP
+                host: molecule-zabbix-web
+                port: 8080
+              - name: Database
+                host: molecule-zabbix-db
+                port: 5432
+                failures: 3
+          old1.example.test:
+            zabbix_host_config_tcp_checks:
+              - name: SSH
+                port: 22
+  config_options:
+    defaults:
+      collections_path: ${ANSIBLE_COLLECTIONS_PATH}
+  playbooks:
+    create: create.yml
+    destroy: destroy.yml
+
+scenario:
+  test_sequence:
+    - destroy
+    - create
+    - converge
+    - idempotence
+    - verify
+    - destroy

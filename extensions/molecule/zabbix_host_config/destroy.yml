@@ -1,0 +1,24 @@
+---
+- name: Destroy test environment
+  hosts: molecule-host
+  gather_facts: false
+  tasks:
+    - name: Remove the containers
+      community.docker.docker_container:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - molecule-zabbix-web
+        - molecule-zabbix-server
+        - molecule-zabbix-db
+      # Rootless Podman sometimes fails to tear down a container's network the
+      # first time.
+      register: __molecule_removed
+      until: __molecule_removed is succeeded
+      retries: 3
+      delay: 2
+
+    - name: Remove the network
+      community.docker.docker_network:
+        name: molecule-zabbix
+        state: absent

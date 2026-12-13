@@ -1,0 +1,119 @@
+---
+argument_specs:
+  main:
+    short_description: Register a host in Zabbix, with web and TCP checks.
+    description:
+      - Creates or updates the host through the Zabbix API, with its groups,
+        templates, interfaces and tags, and tags it with C(zabbix_host_config_managed_tag).
+      - Adds a web scenario and a trigger for each web check, and a simple check
+        and a trigger for each TCP check, all carrying the same tag.
+      - Doesn't remove hosts or checks that are no longer listed. Delete those in Zabbix.
+      - Every task is delegated to C(zabbix_host_config_api_host), an inventory host
+        with the C(community.zabbix.zabbix) httpapi connection. The host itself is not contacted.
+      - Needs C(community.zabbix).
+    author:
+      - pypb
+    options:
+      zabbix_host_config_api_host:
+        type: str
+        required: true
+        description: The inventory host that the API calls are delegated to.
+      zabbix_host_config_host_name:
+        type: str
+        default: "{{ inventory_hostname }}"
+        description: The host's technical name in Zabbix.
+      zabbix_host_config_visible_name:
+        type: str
+        default: "{{ inventory_hostname_short }}"
+        description: The host's visible name in Zabbix.
+      zabbix_host_config_description:
+        type: str
+        default: ""
+        description: The host's description. Left alone when empty.
+      zabbix_host_config_groups:
+        type: list
+        elements: str
+        default: []
+        description: Host groups, which must exist. Zabbix needs at least one.
+      zabbix_host_config_link_templates:
+        type: list
+        elements: str
+        default: []
+        description: Templates to link. Others linked to the host are unlinked.
+      zabbix_host_config_interface_dns:
+        type: str
+        default: "{{ inventory_hostname }}"
+        description:
+          - The DNS name of the default agent interface, and the host that TCP
+            checks without their own C(host) connect to.
+      zabbix_host_config_interfaces:
+        type: list
+        elements: dict
+        default:
+          - type: agent
+            main: 1
+            useip: 0
+            dns: "{{ zabbix_host_config_interface_dns }}"
+            port: "10050"
+        description:
+          - The host's interfaces, in the form of the C(interfaces) option of
+            C(community.zabbix.zabbix_host), for example an SNMP interface.
+      zabbix_host_config_tls_connect:
+        type: int
+        default: 4
+        choices: [1, 2, 4]
+        description: How the server connects to the agent. 1 is unencrypted, 2 PSK and 4 certificate.
+      zabbix_host_config_tls_accept:
+        type: int
+        default: 4
+        choices: [1, 2, 3, 4, 5, 6, 7]
+        description: Connections the server accepts from the agent, as a sum of 1, 2 and 4.
+      zabbix_host_config_tags:
+        type: list
+        elements: dict
+        default: []
+        description: Host tags, each with C(tag) and C(value), besides C(zabbix_host_config_managed_tag).
+      zabbix_host_config_managed_tag:
+        type: dict
+        default:
+          tag: managed-by
+          value: ansible
+        description:
+          - The tag, with C(tag) and C(value), that marks what Ansible manages.
+          - The role never removes anything. The tag makes what it created easy to find.
+      zabbix_host_config_web_checks:
+        type: list
+        elements: dict
+        default: []
+        description:
+          - Web scenarios with one step, each alerting when it fails
+            C(zabbix_host_config_check_failures) times in a row.
+          - Each has a C(name), unique on the host and without C([ ] , "), and a C(url).
+          - Optional keys are C(status_codes) (default C([200])), C(required), text the
+            page must contain, C(follow_redirects) (default true), C(verify_peer) and
+            C(verify_host) (default true), C(timeout) (default C(15s)), C(headers), a list
+            of C(name) and C(value), C(attempts) (default 1), C(interval), C(failures)
+            and C(severity).
+      zabbix_host_config_tcp_checks:
+        type: list
+        elements: dict
+        default: []
+        description:
+          - Simple checks of a TCP port, run by the Zabbix server, each alerting when
+            the port doesn't answer C(zabbix_host_config_check_failures) times in a row.
+          - Each has a C(name), unique on the host and without C([ ] , "), and a C(port).
+          - Optional keys are C(host) (default C(zabbix_host_config_interface_dns)),
+            C(interval), C(failures) and C(severity).
+      zabbix_host_config_check_interval:
+        type: str
+        default: 1m
+        description: How often checks without their own C(interval) run.
+      zabbix_host_config_check_severity:
+        type: str
+        default: average
+        choices: [not_classified, information, warning, average, high, disaster]
+        description: The trigger severity of checks without their own C(severity).
+      zabbix_host_config_check_failures:
+        type: int
+        default: 2
+        description: Failed runs in a row before a check without its own C(failures) alerts.

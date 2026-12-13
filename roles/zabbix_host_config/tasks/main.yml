@@ -1,0 +1,110 @@
+---
+- name: Check the settings
+  ansible.builtin.assert:
+    that:
+      - zabbix_host_config_api_host | default('') | length > 0
+      - __zabbix_host_config_web_names | unique | length == __zabbix_host_config_web_names | length
+      - __zabbix_host_config_tcp_names | unique | length == __zabbix_host_config_tcp_names | length
+      # They end up as item key parameters, unquoted.
+      - (__zabbix_host_config_web_names + __zabbix_host_config_tcp_names) | select('search', '[\[\],"]') | length == 0
+      - zabbix_host_config_web_checks | rejectattr('url', 'defined') | length == 0
+      - zabbix_host_config_tcp_checks | rejectattr('port', 'defined') | length == 0
+    fail_msg: >-
+      Set zabbix_host_config_api_host. Give every check a name that is unique
+      among the host's web checks or TCP checks and has none of [ ] , and ",
+      each web check a url and each TCP check a port.
+    quiet: true
+  vars:
+    __zabbix_host_config_web_names: "{{ zabbix_host_config_web_checks | map(attribute='name') }}"
+    __zabbix_host_config_tcp_names: "{{ zabbix_host_config_tcp_checks | map(attribute='name') }}"
+
+- name: Configure the host through the Zabbix API
+  delegate_to: "{{ zabbix_host_config_api_host }}"
+  become: false
+  vars:
+    __zabbix_host_config_managed_tags: "{{ [zabbix_host_config_managed_tag] }}"
+  block:
+    - name: Register the host in Zabbix
+      community.zabbix.zabbix_host:
+        host_name: "{{ zabbix_host_config_host_name }}"
+        visible_name: "{{ zabbix_host_config_visible_name }}"
+        description: "{{ zabbix_host_config_description | default(omit, true) }}"
+        host_groups: "{{ zabbix_host_config_groups }}"
+        link_templates: "{{ zabbix_host_config_link_templates }}"
+        interfaces: "{{ zabbix_host_config_interfaces }}"
+        tls_connect: "{{ zabbix_host_config_tls_connect }}"
+        tls_accept: "{{ zabbix_host_config_tls_accept }}"
+        tags: "{{ zabbix_host_config_tags + __zabbix_host_config_managed_tags }}"
+
+    - name: Add the web checks
+      community.zabbix.zabbix_httptest:
+        host_name: "{{ zabbix_host_config_host_name }}"
+        name: "{{ item.name }}"
+        params:
+          interval: "{{ item.interval | default(zabbix_host_config_check_interval) }}"
+          attempts: "{{ item.attempts | default(1) }}"
+          headers: "{{ item.headers | default([]) }}"
+          verify_peer: "{{ item.verify_peer | default(true) }}"
+          verify_host: "{{ item.verify_host | default(true) }}"
+          enabled: true
+          tags: "{{ __zabbix_host_config_managed_tags }}"
+          steps:
+            - name: "{{ item.name }}"
+              url: "{{ item.url }}"
+              status_codes: "{{ item.status_codes | default([200]) | map('string') }}"
+              required: "{{ item.required | default('') }}"
+              follow_redirects: "{{ item.follow_redirects | default(true) }}"
+              timeout: "{{ item.timeout | default('15s') }}"
+              retrieve_mode: "{{ 'only_headers' if item.required is not defined else 'only_body' }}"
+      loop: "{{ zabbix_host_config_web_checks }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Add the web check triggers
+      community.zabbix.zabbix_trigger:
+        host_name: "{{ zabbix_host_config_host_name }}"
+        name: "Web check {{ item.name }} failed"
+        desc: "{{ item.url }}"
+        params:
+          expression: >-
+            min(/{{ zabbix_host_config_host_name }}/web.test.fail[{{ item.name }}],#{{ item.failures | default(zabbix_host_config_check_failures) }})>0
+          severity: "{{ item.severity | default(zabbix_host_config_check_severity) }}"
+          enabled: true
+          tags: "{{ __zabbix_host_config_managed_tags }}"
+      loop: "{{ zabbix_host_config_web_checks }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Add the TCP checks
+      community.zabbix.zabbix_item:
+        host_name: "{{ zabbix_host_config_host_name }}"
+        name: "TCP check {{ item.name }}"
+        params:
+          type: simple_check
+          key: "{{ __zabbix_host_config_tcp_key }}"
+          value_type: numeric_unsigned
+          interval: "{{ item.interval | default(zabbix_host_config_check_interval) }}"
+          enabled: true
+          tags: "{{ __zabbix_host_config_managed_tags }}"
+      loop: "{{ zabbix_host_config_tcp_checks }}"
+      loop_control:
+        label: "{{ item.name }}"
+      vars:
+        __zabbix_host_config_tcp_key: "net.tcp.service[tcp,{{ item.host | default(zabbix_host_config_interface_dns) }},{{ item.port }}]"
+
+    - name: Add the TCP check triggers
+      community.zabbix.zabbix_trigger:
+        host_name: "{{ zabbix_host_config_host_name }}"
+        name: "TCP check {{ item.name }} failed"
+        desc: "{{ item.host | default(zabbix_host_config_interface_dns) }}:{{ item.port }}"
+        params:
+          expression: >-
+            max(/{{ zabbix_host_config_host_name }}/{{ __zabbix_host_config_tcp_key }},#{{ item.failures | default(zabbix_host_config_check_failures) }})=0
+          severity: "{{ item.severity | default(zabbix_host_config_check_severity) }}"
+          enabled: true
+          tags: "{{ __zabbix_host_config_managed_tags }}"
+      loop: "{{ zabbix_host_config_tcp_checks }}"
+      loop_control:
+        label: "{{ item.name }}"
+      vars:
+        __zabbix_host_config_tcp_key: "net.tcp.service[tcp,{{ item.host | default(zabbix_host_config_interface_dns) }},{{ item.port }}]"
