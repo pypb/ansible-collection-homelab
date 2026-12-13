@@ -19,6 +19,12 @@
         state: directory
         mode: "0755"
 
+    - name: Create cloud-init's configuration directory
+      ansible.builtin.file:
+        path: /etc/cloud/cloud.cfg.d
+        state: directory
+        mode: "0755"
+
     - name: Add network configuration from cloud-init
       ansible.builtin.copy:
         content: "network: {version: 2}\n"

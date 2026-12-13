@@ -18,13 +18,22 @@
         or not ubuntu_k3s_node_cachefilesd | bool
       - ubuntu_k3s_node_retry_k3s_start_interval | int > 0
         or not ubuntu_k3s_node_retry_k3s_start | bool
+      - ubuntu_k3s_node_netplan_file | length == 0
+        or (ubuntu_k3s_node_netplan_file is match('^/etc/netplan/[^/]+\\.yaml$')
+            and ubuntu_k3s_node_netplan_file != '/etc/netplan/50-cloud-init.yaml')
     fail_msg: >-
       This role supports Ubuntu only. ubuntu_k3s_node_blacklisted_modules must not
       contain any of ubuntu_k3s_node_cilium_modules when ubuntu_k3s_node_cilium is true.
       ubuntu_k3s_node_mount_watchdog_paths must be absolute, without whitespace, quotes,
       % or backslashes. ubuntu_k3s_node_cachefilesd_limits must have stop < cull < run < 100
       for blocks and files. ubuntu_k3s_node_retry_k3s_start_interval must be positive.
+      ubuntu_k3s_node_netplan_file must be a .yaml file in /etc/netplan other than
+      50-cloud-init.yaml.
     quiet: true
+
+- name: Take the network configuration from cloud-init
+  ansible.builtin.include_tasks: network.yml
+  when: ubuntu_k3s_node_netplan_file | length > 0
 
 - name: Manage packages
   ansible.builtin.include_tasks: packages.yml

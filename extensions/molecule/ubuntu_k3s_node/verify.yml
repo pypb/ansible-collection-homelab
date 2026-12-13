@@ -221,3 +221,65 @@
         - name: Check the role failed for the right reason
           ansible.builtin.assert:
             that: ansible_failed_result['msg'] is search('50-cloud-init.yaml')
+
+- name: Verify cloud-init's network configuration is replaced by the host's own
+  hosts: cloud_init
+  gather_facts: false
+  vars:
+    ubuntu_k3s_node_netplan_file: /etc/netplan/00-molecule.yaml
+  tasks:
+    - name: Run the role without the host's own netplan file
+      block:
+        - name: Prepare the node
+          ansible.builtin.include_role:
+            name: pypb.homelab.ubuntu_k3s_node
+
+        - name: Fail, because the role should have failed
+          ansible.builtin.fail:
+            msg: The role ran although the host has no netplan file of its own
+      rescue:
+        - name: Check the role failed for the right reason
+          ansible.builtin.assert:
+            that: ansible_failed_result['msg'] is search('00-molecule.yaml doesn')
+
+    - name: Read cloud-init's netplan file
+      ansible.builtin.stat:
+        path: /etc/netplan/50-cloud-init.yaml
+      register: __molecule_cloud_init_netplan
+
+    - name: Check cloud-init's netplan file was kept
+      ansible.builtin.assert:
+        that: __molecule_cloud_init_netplan['stat']['exists']
+
+    - name: Add the host's own netplan file
+      ansible.builtin.copy:
+        content: "network: {version: 2}\n"
+        dest: /etc/netplan/00-molecule.yaml
+        mode: "0600"
+
+    - name: Prepare the node
+      ansible.builtin.include_role:
+        name: pypb.homelab.ubuntu_k3s_node
+
+    - name: Flush the handlers
+      ansible.builtin.meta: flush_handlers
+
+    - name: Read the netplan files
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/netplan/00-molecule.yaml
+        - /etc/netplan/50-cloud-init.yaml
+      register: __molecule_netplan_files
+
+    - name: Read cloud-init's network setting
+      ansible.builtin.slurp:
+        src: /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg
+      register: __molecule_cloud_init_network
+
+    - name: Check cloud-init no longer configures the network
+      ansible.builtin.assert:
+        that:
+          - __molecule_netplan_files['results'][0]['stat']['exists']
+          - not __molecule_netplan_files['results'][1]['stat']['exists']
+          - (__molecule_cloud_init_network['content'] | b64decode | from_yaml)['network']['config'] == 'disabled'

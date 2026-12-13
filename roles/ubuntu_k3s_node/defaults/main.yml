@@ -38,6 +38,11 @@ ubuntu_k3s_node_unneeded_packages:
   - update-notifier-common
   - whoopsie
 
+# The host's own netplan file, such as /etc/netplan/00-static-ethernet.yaml. When
+# set, cloud-init stops writing network configuration and its
+# /etc/netplan/50-cloud-init.yaml is deleted. Empty leaves cloud-init's alone.
+ubuntu_k3s_node_netplan_file: ""
+
 # Units to stop and mask. Units that don't exist are masked too.
 ubuntu_k3s_node_masked_units: []
 #  - thermald.service
