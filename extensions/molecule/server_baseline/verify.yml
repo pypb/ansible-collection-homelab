@@ -18,6 +18,38 @@
           - "'rsyslog' not in ansible_facts['packages']"
           - "'python3-debian' in ansible_facts['packages'] or not __molecule_ubuntu | bool"
 
+    # update-notifier-common is purged on Ubuntu, and the role's own hook takes
+    # over marking updates, so cache_valid_time works.
+    - name: Check apt refreshes a stale cache once, and then not again
+      when: __molecule_ubuntu | bool
+      block:
+        - name: Make the update stamp old
+          ansible.builtin.file:
+            path: /var/lib/apt/periodic/update-success-stamp
+            state: touch
+            mode: "0644"
+            modification_time: "202601010000.00"
+            access_time: preserve
+
+        - name: Refresh the package lists
+          ansible.builtin.apt:
+            update_cache: true
+            cache_valid_time: 3600
+          register: __molecule_apt_first
+
+        - name: Refresh them again within the hour
+          ansible.builtin.apt:
+            update_cache: true
+            cache_valid_time: 3600
+          register: __molecule_apt_second
+
+        - name: Check only the first one refreshed them
+          ansible.builtin.assert:
+            that:
+              - __molecule_apt_first['cache_updated']
+              - not __molecule_apt_second['cache_updated']
+              - "'update-notifier-common' not in ansible_facts['packages']"
+
     - name: Read the written files
       ansible.builtin.slurp:
         src: "{{ item }}"

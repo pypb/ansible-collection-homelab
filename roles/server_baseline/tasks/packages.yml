@@ -10,6 +10,21 @@
     - __server_baseline_ubuntu | bool
     - server_baseline_ubuntu_mirror | length > 0
 
+# Purging update-notifier-common removes its APT hook that marks each successful
+# update in update-success-stamp, but leaves the stamp. The apt module times
+# cache_valid_time from that stamp when it exists, so without the hook every
+# task with cache_valid_time would refresh the package lists. This is the hook,
+# under a name of its own.
+- name: Mark successful package list updates for cache_valid_time
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/15update-success-stamp
+    content: |
+      APT::Update::Post-Invoke-Success {"touch /var/lib/apt/periodic/update-success-stamp 2>/dev/null || true";};
+    owner: root
+    group: root
+    mode: "0644"
+  when: "'update-notifier-common' in __server_baseline_purge"
+
 # A new mirror needs new package lists.
 - name: Install packages
   ansible.builtin.apt:
