@@ -66,6 +66,15 @@ releases:
     fragments:
     - zabbix_host_config.yml
     release_date: '2026-12-13'
+  0.15.1:
+    changes:
+      bugfixes:
+      - zabbix_host_config - web checks without ``required`` text now send GET, not
+        HEAD. Apps that refuse HEAD, such as Home Assistant and Navidrome, answered
+        405 and the check failed.
+    fragments:
+    - zabbix_host_config_get.yml
+    release_date: '2026-12-13'
   0.2.0:
     changes:
       minor_changes:
