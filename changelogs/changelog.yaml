@@ -75,6 +75,17 @@ releases:
     fragments:
     - zabbix_host_config_get.yml
     release_date: '2026-12-13'
+  0.16.0:
+    changes:
+      minor_changes:
+      - site - every phase sets ``cache_valid_time`` for ``ansible.builtin.apt`` in
+        ``module_defaults``, from the new ``site_apt_cache_valid_time`` (default 3600,
+        as in the collection's roles), so roles from elsewhere that refresh the package
+        lists on every run, such as ``community.zabbix.zabbix_agent``, refresh them
+        only when they're stale.
+    fragments:
+    - apt_cache_valid_time.yml
+    release_date: '2026-12-13'
   0.2.0:
     changes:
       minor_changes:
