@@ -16,7 +16,7 @@
     name: "{{ __server_baseline_install }}"
     state: present
     update_cache: true
-    cache_valid_time: "{{ 0 if __server_baseline_mirror is changed else 1800 }}"
+    cache_valid_time: "{{ 0 if __server_baseline_mirror is changed else 3600 }}"
   register: __server_baseline_install_result
   when: __server_baseline_install | length > 0
 

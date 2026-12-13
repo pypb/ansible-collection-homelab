@@ -8,8 +8,9 @@
 # installed when it's enabled somewhere. See the README for the list.
 #
 # Every apt task in a run refreshes the package lists only when they're older
-# than site_apt_cache_valid_time (default 30 minutes), so a full run refreshes them once, also in
-# roles from elsewhere that would otherwise refresh them on every run.
+# than site_apt_cache_valid_time (default an hour), so a full run refreshes
+# them once, also in roles from elsewhere that would otherwise refresh them on
+# every run.
 # ansible.builtin.package passes these defaults on to apt.
 
 - name: Access
@@ -17,7 +18,7 @@
   become: true
   module_defaults:
     ansible.builtin.apt:
-      cache_valid_time: "{{ site_apt_cache_valid_time | default(1800) }}"
+      cache_valid_time: "{{ site_apt_cache_valid_time | default(3600) }}"
   tags:
     - access
   tasks:
@@ -48,7 +49,7 @@
   become: true
   module_defaults:
     ansible.builtin.apt:
-      cache_valid_time: "{{ site_apt_cache_valid_time | default(1800) }}"
+      cache_valid_time: "{{ site_apt_cache_valid_time | default(3600) }}"
   gather_facts: false
   tags:
     - base
@@ -121,7 +122,7 @@
   become: true
   module_defaults:
     ansible.builtin.apt:
-      cache_valid_time: "{{ site_apt_cache_valid_time | default(1800) }}"
+      cache_valid_time: "{{ site_apt_cache_valid_time | default(3600) }}"
   gather_facts: false
   tags:
     - firewall
@@ -173,7 +174,7 @@
   become: true
   module_defaults:
     ansible.builtin.apt:
-      cache_valid_time: "{{ site_apt_cache_valid_time | default(1800) }}"
+      cache_valid_time: "{{ site_apt_cache_valid_time | default(3600) }}"
   gather_facts: false
   tags:
     - services
@@ -271,7 +272,7 @@
   become: true
   module_defaults:
     ansible.builtin.apt:
-      cache_valid_time: "{{ site_apt_cache_valid_time | default(1800) }}"
+      cache_valid_time: "{{ site_apt_cache_valid_time | default(3600) }}"
   gather_facts: false
   tags:
     - monitoring

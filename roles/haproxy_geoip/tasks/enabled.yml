@@ -20,7 +20,7 @@
   ansible.builtin.apt:
     name: ca-certificates
     update_cache: true
-    cache_valid_time: 1800
+    cache_valid_time: 3600
 
 - name: Create the directories
   ansible.builtin.file:

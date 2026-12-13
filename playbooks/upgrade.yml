@@ -37,7 +37,7 @@
       ansible.builtin.apt:
         upgrade: "{{ __upgrade_mode }}"
         update_cache: true
-        cache_valid_time: "{{ upgrade_cache_valid_time | default(1800) }}"
+        cache_valid_time: "{{ upgrade_cache_valid_time | default(3600) }}"
       notify: Empty the package cache
 
     # Package scripts create it, such as the kernel hook of unattended-upgrades.

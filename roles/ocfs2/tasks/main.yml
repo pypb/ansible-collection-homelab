@@ -41,7 +41,7 @@
     name: ocfs2-tools
     state: present
     update_cache: true
-    cache_valid_time: 1800
+    cache_valid_time: 3600
 
 # Minimal Debian installs don't have it.
 - name: Create the sysctl directory

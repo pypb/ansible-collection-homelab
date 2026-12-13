@@ -23,7 +23,7 @@
   ansible.builtin.apt:
     name: [fail2ban, python3-systemd]
     update_cache: true
-    cache_valid_time: 1800
+    cache_valid_time: 3600
   register: __fail2ban_install
 
 - name: Write the settings and jails

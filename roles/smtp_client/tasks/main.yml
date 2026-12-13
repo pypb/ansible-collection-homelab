@@ -66,7 +66,7 @@
         name: "{{ __smtp_client_packages }}"
         state: present
         update_cache: true
-        cache_valid_time: 1800
+        cache_valid_time: 3600
       when:
         - __smtp_client_packages | length > 0
         - ansible_facts['os_family'] == 'Debian'

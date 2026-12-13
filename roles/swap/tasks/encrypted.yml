@@ -12,7 +12,7 @@
         name: "{{ __swap_cryptsetup_packages }}"
         state: present
         update_cache: true
-        cache_valid_time: 1800
+        cache_valid_time: 3600
       when: __swap_cryptsetup_packages | length > 0
 
     # Resizing the file under an open device would corrupt the swap in it, so a new

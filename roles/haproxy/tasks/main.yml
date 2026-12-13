@@ -25,7 +25,7 @@
   ansible.builtin.apt:
     name: haproxy
     update_cache: true
-    cache_valid_time: 1800
+    cache_valid_time: 3600
   register: __haproxy_install
 
 # Before the configuration, so that its check sees them.

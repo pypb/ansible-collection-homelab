@@ -31,7 +31,7 @@
     name: "{{ unbound_packages }}"
     state: present
     update_cache: true
-    cache_valid_time: 1800
+    cache_valid_time: 3600
   register: __unbound_install
 
 - name: Configure Unbound

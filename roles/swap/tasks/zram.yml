@@ -38,7 +38,7 @@
             name: "{{ __swap_zram_missing | map('regex_replace', '^', 'linux-modules-extra-') | list }}"
             state: present
             update_cache: true
-            cache_valid_time: 1800
+            cache_valid_time: 3600
           when:
             - ansible_facts['distribution'] == 'Ubuntu'
             - __swap_zram_missing | length > 0
@@ -67,7 +67,7 @@
         name: systemd-zram-generator
         state: present
         update_cache: true
-        cache_valid_time: 1800
+        cache_valid_time: 3600
 
     # Replaces the package's /usr/lib/systemd/zram-generator.conf.
     - name: Write the zram device settings

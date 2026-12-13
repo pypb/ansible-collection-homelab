@@ -23,7 +23,7 @@
   ansible.builtin.apt:
     name: "{{ ['wireguard-tools'] + (['procps'] if wireguard_ip_forward | bool else []) }}"
     update_cache: true
-    cache_valid_time: 1800
+    cache_valid_time: 3600
   register: __wireguard_install
 
 - name: Create the configuration directory

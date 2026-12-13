@@ -14,7 +14,7 @@
   ansible.builtin.apt:
     name: nftables
     update_cache: true
-    cache_valid_time: 1800
+    cache_valid_time: 3600
   register: __nftables_install
 
 - name: Write the rules
