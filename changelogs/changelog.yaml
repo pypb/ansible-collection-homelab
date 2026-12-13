@@ -55,6 +55,17 @@ releases:
     fragments:
     - server_baseline_initramfs_resume.yml
     release_date: '2026-12-12'
+  0.15.0:
+    changes:
+      minor_changes:
+      - 'site - registers hosts in Zabbix with the ``zabbix_host_config`` role, which
+        also tags them ``managed-by: ansible``.'
+      - 'zabbix_host_config - new role that registers a host in Zabbix through its
+        API, with web and TCP checks of its services, and tags what it creates ``managed-by:
+        ansible``.'
+    fragments:
+    - zabbix_host_config.yml
+    release_date: '2026-12-13'
   0.2.0:
     changes:
       minor_changes:
