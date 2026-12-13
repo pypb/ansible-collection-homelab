@@ -4,6 +4,15 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.15.0
+=======
+
+Minor Changes
+-------------
+
+- site - registers hosts in Zabbix with the ``zabbix_host_config`` role, which also tags them ``managed-by: ansible``.
+- zabbix_host_config - new role that registers a host in Zabbix through its API, with web and TCP checks of its services, and tags what it creates ``managed-by: ansible``.
+
 v0.14.0
 =======
 
