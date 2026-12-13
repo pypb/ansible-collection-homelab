@@ -6,10 +6,18 @@
 # its own name, so either can be picked with --tags. The roles are included rather
 # than imported, so a role that comes from outside this collection only has to be
 # installed when it's enabled somewhere. See the README for the list.
+#
+# Every apt task in a run refreshes the package lists only when they're older
+# than site_apt_cache_valid_time (default 30 minutes), so a full run refreshes them once, also in
+# roles from elsewhere that would otherwise refresh them on every run.
+# ansible.builtin.package passes these defaults on to apt.
 
 - name: Access
   hosts: "{{ site_hosts | default('site') }}"
   become: true
+  module_defaults:
+    ansible.builtin.apt:
+      cache_valid_time: "{{ site_apt_cache_valid_time | default(1800) }}"
   tags:
     - access
   tasks:
@@ -38,6 +46,9 @@
 - name: Base
   hosts: "{{ site_hosts | default('site') }}"
   become: true
+  module_defaults:
+    ansible.builtin.apt:
+      cache_valid_time: "{{ site_apt_cache_valid_time | default(1800) }}"
   gather_facts: false
   tags:
     - base
@@ -108,6 +119,9 @@
 - name: Firewall
   hosts: "{{ site_hosts | default('site') }}"
   become: true
+  module_defaults:
+    ansible.builtin.apt:
+      cache_valid_time: "{{ site_apt_cache_valid_time | default(1800) }}"
   gather_facts: false
   tags:
     - firewall
@@ -157,6 +171,9 @@
 - name: Services
   hosts: "{{ site_hosts | default('site') }}"
   become: true
+  module_defaults:
+    ansible.builtin.apt:
+      cache_valid_time: "{{ site_apt_cache_valid_time | default(1800) }}"
   gather_facts: false
   tags:
     - services
@@ -252,6 +269,9 @@
 - name: Monitoring
   hosts: "{{ site_hosts | default('site') }}"
   become: true
+  module_defaults:
+    ansible.builtin.apt:
+      cache_valid_time: "{{ site_apt_cache_valid_time | default(1800) }}"
   gather_facts: false
   tags:
     - monitoring

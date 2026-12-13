@@ -52,7 +52,7 @@
         name: ca-certificates
         state: present
         update_cache: true
-        cache_valid_time: 3600
+        cache_valid_time: 1800
       register: __step_ca_repo_prereqs
 
     # Smallstep's earlier instructions put them here. apt refuses two entries
@@ -96,7 +96,7 @@
     update_cache: true
     cache_valid_time: >-
       {{ 0 if (__step_ca_repo_key is changed or __step_ca_repo_sources is changed
-               or __step_ca_repo_legacy is changed) else 3600 }}
+               or __step_ca_repo_legacy is changed) else 1800 }}
   when: not (ansible_check_mode and __step_ca_repo_changed | bool)
   register: __step_ca_install
 

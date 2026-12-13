@@ -68,6 +68,10 @@ ansible-playbook pypb.homelab.site --list-tags
 ```
 
 The playbook targets the hosts in `site_hosts`, which defaults to the `site` group.
+Apt refreshes the package lists only when they're older than
+`site_apt_cache_valid_time` seconds (default 1800), so a full run refreshes them
+once. This also covers roles from outside the collection, through
+`module_defaults` on each phase's play.
 Each phase is tagged with its name, and each role with the name in the table.
 The phases run in this order, and the roles within a phase in the order shown:
 

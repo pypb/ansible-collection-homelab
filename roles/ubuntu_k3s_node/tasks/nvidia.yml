@@ -28,7 +28,7 @@
     name: "{{ __ubuntu_k3s_node_nvidia_install }}"
     state: present
     update_cache: true
-    cache_valid_time: "{{ 0 if __ubuntu_k3s_node_nvidia_repo is changed else 3600 }}"
+    cache_valid_time: "{{ 0 if __ubuntu_k3s_node_nvidia_repo is changed else 1800 }}"
   when: not (ansible_check_mode and __ubuntu_k3s_node_nvidia_repo is changed)
 
 # A list in apt's settings adds to the same list in other files, such as the

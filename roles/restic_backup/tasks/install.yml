@@ -6,7 +6,7 @@
     name: "{{ __restic_backup_required_packages }}"
     state: present
     update_cache: true
-    cache_valid_time: 3600
+    cache_valid_time: 1800
   when:
     - ansible_facts['os_family'] is match('^Debian$')
     - not ansible_check_mode

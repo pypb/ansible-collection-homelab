@@ -1,0 +1,11 @@
+---
+minor_changes:
+  - >-
+    roles - apt tasks refresh the package lists only when they're older than 30
+    minutes, down from an hour.
+  - >-
+    site - every phase sets ``cache_valid_time`` for ``ansible.builtin.apt`` in
+    ``module_defaults``, from the new ``site_apt_cache_valid_time`` (default
+    1800), so roles from elsewhere that refresh the package lists on every run,
+    such as ``community.zabbix.zabbix_agent``, refresh them only when they're
+    stale.
