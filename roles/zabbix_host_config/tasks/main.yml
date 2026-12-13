@@ -9,10 +9,12 @@
       - (__zabbix_host_config_web_names + __zabbix_host_config_tcp_names) | select('search', '[\[\],"]') | length == 0
       - zabbix_host_config_web_checks | rejectattr('url', 'defined') | length == 0
       - zabbix_host_config_tcp_checks | rejectattr('port', 'defined') | length == 0
+      - zabbix_host_config_cert_checks | selectattr('host', 'defined') | map(attribute='host') | select('search', '[\[\],"]') | length == 0
     fail_msg: >-
       Set zabbix_host_config_api_host. Give every check a name that is unique
       among the host's web checks or TCP checks and has none of [ ] , and ",
-      each web check a url and each TCP check a port.
+      each web check a url and each TCP check a port. Certificate checks' hosts
+      can't have [ ] , or " either.
     quiet: true
   vars:
     __zabbix_host_config_web_names: "{{ zabbix_host_config_web_checks | map(attribute='name') }}"
@@ -23,6 +25,45 @@
   become: false
   vars:
     __zabbix_host_config_managed_tags: "{{ [zabbix_host_config_managed_tag] }}"
+    # The certificate checks, one per host and port: those of the https web
+    # checks, the first one winning, replaced by the listed ones.
+    __zabbix_host_config_certs: >-
+      {%- set ns = namespace(certs={}) -%}
+      {%- for check in zabbix_host_config_web_checks
+            if check.url | urlsplit('scheme') | lower == 'https' and check.cert_check | default(true) -%}
+      {%-   set cert = {
+              'host': check.url | urlsplit('hostname'),
+              'port': check.url | urlsplit('port') or 443,
+              'expiry_warning': check.cert_expiry_warning | default(zabbix_host_config_cert_expiry_warning),
+              'interval': zabbix_host_config_cert_check_interval,
+              'severity': check.severity | default(zabbix_host_config_check_severity)} -%}
+      {%-   if cert.host ~ ':' ~ cert.port not in ns.certs -%}
+      {%-     set ns.certs = ns.certs | combine({cert.host ~ ':' ~ cert.port: cert}) -%}
+      {%-   endif -%}
+      {%- endfor -%}
+      {%- for check in zabbix_host_config_cert_checks -%}
+      {%-   set cert = {
+              'host': check.host | default(zabbix_host_config_interface_dns),
+              'port': check.port | default(443),
+              'expiry_warning': check.expiry_warning | default(zabbix_host_config_cert_expiry_warning),
+              'interval': check.interval | default(zabbix_host_config_cert_check_interval),
+              'severity': check.severity | default(zabbix_host_config_check_severity)} -%}
+      {%-   set ns.certs = ns.certs | combine({cert.host ~ ':' ~ cert.port: cert}) -%}
+      {%- endfor -%}
+      {{ ns.certs.values() | list }}
+    # The agent that fetches the certificates, added as an interface unless the
+    # host has it already. It's the main agent interface if there's no other.
+    __zabbix_host_config_agent_interfaces: "{{ zabbix_host_config_interfaces | selectattr('type', 'in', ['agent', 1, '1']) }}"
+    __zabbix_host_config_cert_interfaces: >-
+      {{ [{'type': 'agent',
+           'main': 0 if __zabbix_host_config_agent_interfaces else 1,
+           'useip': 1,
+           'ip': zabbix_host_config_cert_agent_ip,
+           'dns': '',
+           'port': zabbix_host_config_cert_agent_port | string}]
+         if __zabbix_host_config_certs
+            and zabbix_host_config_cert_agent_ip not in __zabbix_host_config_agent_interfaces | selectattr('ip', 'defined') | map(attribute='ip')
+         else [] }}
   block:
     - name: Register the host in Zabbix
       community.zabbix.zabbix_host:
@@ -31,7 +72,7 @@
         description: "{{ zabbix_host_config_description | default(omit, true) }}"
         host_groups: "{{ zabbix_host_config_groups }}"
         link_templates: "{{ zabbix_host_config_link_templates }}"
-        interfaces: "{{ zabbix_host_config_interfaces }}"
+        interfaces: "{{ zabbix_host_config_interfaces + __zabbix_host_config_cert_interfaces }}"
         tls_connect: "{{ zabbix_host_config_tls_connect }}"
         tls_accept: "{{ zabbix_host_config_tls_accept }}"
         tags: "{{ zabbix_host_config_tags + __zabbix_host_config_managed_tags }}"
@@ -109,3 +150,46 @@
         label: "{{ item.name }}"
       vars:
         __zabbix_host_config_tcp_key: "net.tcp.service[tcp,{{ item.host | default(zabbix_host_config_interface_dns) }},{{ item.port }}]"
+
+    # The agent returns the certificate even when it's expired or not trusted.
+    - name: Add the certificate checks
+      community.zabbix.zabbix_item:
+        host_name: "{{ zabbix_host_config_host_name }}"
+        name: "Certificate {{ item.host }}:{{ item.port }} expiry"
+        params:
+          type: zabbix_agent
+          key: "{{ __zabbix_host_config_cert_key }}"
+          value_type: numeric_unsigned
+          units: unixtime
+          interval: "{{ item.interval }}"
+          interface:
+            ip: "{{ zabbix_host_config_cert_agent_ip }}"
+          preprocessing:
+            - type: jsonpath
+              params: $.x509.not_after.timestamp
+              error_handler: zabbix_server
+              error_handler_params: ""
+          enabled: true
+          tags: "{{ __zabbix_host_config_managed_tags }}"
+      loop: "{{ __zabbix_host_config_certs }}"
+      loop_control:
+        label: "{{ item.host }}:{{ item.port }}"
+      vars:
+        __zabbix_host_config_cert_key: "web.certificate.get[{{ item.host }},{{ item.port }}]"
+
+    - name: Add the certificate check triggers
+      community.zabbix.zabbix_trigger:
+        host_name: "{{ zabbix_host_config_host_name }}"
+        name: "Certificate {{ item.host }}:{{ item.port }} expires soon"
+        desc: "Expires within {{ item.expiry_warning }}, or has expired"
+        params:
+          expression: >-
+            last(/{{ zabbix_host_config_host_name }}/{{ __zabbix_host_config_cert_key }})-now()<{{ item.expiry_warning }}
+          severity: "{{ item.severity }}"
+          enabled: true
+          tags: "{{ __zabbix_host_config_managed_tags }}"
+      loop: "{{ __zabbix_host_config_certs }}"
+      loop_control:
+        label: "{{ item.host }}:{{ item.port }}"
+      vars:
+        __zabbix_host_config_cert_key: "web.certificate.get[{{ item.host }},{{ item.port }}]"

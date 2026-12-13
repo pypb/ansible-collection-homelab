@@ -51,8 +51,8 @@ migrated into `roles/`.
   - `routeros_config`: MikroTik RouterOS configuration in numbered steps merged from
     `routeros_config_steps_*` variables, with switch ports described once, SSH keys,
     an export and a device backup
-  - `zabbix_host_config`: registers a host in Zabbix through the API, with web and
-    TCP checks, tagged `managed-by: ansible`
+  - `zabbix_host_config`: registers a host in Zabbix through the API, with web,
+    TCP and certificate checks, tagged `managed-by: ansible`
 - Playbooks:
   - `site`: configures servers in phases (access, base, firewall, services,
     monitoring, backup), running each role where its `site_<role>` variable is

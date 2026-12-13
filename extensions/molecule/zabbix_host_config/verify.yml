@@ -38,6 +38,7 @@
               host: example.test
             selectTags: [tag, value]
             selectHostGroups: [name]
+            selectInterfaces: [interfaceid, type, main, useip, ip, dns, port]
         - method: httptest.get
           params:
             selectSteps: extend
@@ -52,6 +53,16 @@
               key_: net.tcp.service
             selectHosts: [host]
             selectTags: [tag, value]
+        - method: item.get
+          params:
+            filter:
+              # 0: Zabbix agent
+              type: 0
+            search:
+              key_: web.certificate.get
+            selectHosts: [host]
+            selectTags: [tag, value]
+            selectPreprocessing: [type, params]
         - method: trigger.get
           params:
             expandExpression: true
@@ -68,14 +79,14 @@
     - name: Check what the role made
       ansible.builtin.assert:
         that:
-          - __hosts | map(attribute='host') | sort == ['old1.example.test', 'web1.example.test']
+          - __hosts | map(attribute='host') | sort == ['old1.example.test', 'sw1.example.test', 'web1.example.test']
           - __web1.name == 'web1'
           - __web1.description == 'Web server'
           - __web1.hostgroups | map(attribute='name') == ['Linux servers']
           - "{'tag': 'managed-by', 'value': 'ansible'} in __web1.tags"
           - "{'tag': 'role', 'value': 'web'} in __web1.tags"
           - "{'tag': 'managed-by', 'value': 'ansible'} in __old1.tags"
-          - __httptests | map(attribute='name') | sort == ['Front page', 'Login page']
+          - __httptests | map(attribute='name') | sort == ['Docs', 'Docs search', 'Front page', 'Login page', 'Status']
           - __httptests | map(attribute='hosts') | map('first') | map(attribute='host') | unique == ['web1.example.test']
           - (__httptests | selectattr('name', '==', 'Login page') | first).steps[0].required == 'Zabbix'
           - (__httptests | selectattr('name', '==', 'Front page') | first).steps[0].url == 'http://molecule-zabbix-web:8080/'
@@ -84,7 +95,29 @@
           - "{'tag': 'managed-by', 'value': 'ansible'} in (__httptests | first).tags"
           - __items | map(attribute='key_') | sort == __expected_keys
           - "__items | map(attribute='tags') | reject('contains', {'tag': 'managed-by', 'value': 'ansible'}) | list == []"
-          - __triggers | length == 5
+          - __triggers | length == 11
+          # One per host and port, none for http or with cert_check false.
+          - __certs_by_key.keys() | sort == __expected_cert_keys
+          - __certs | map(attribute='units') | unique == ['unixtime']
+          - __certs | map(attribute='value_type') | unique == ['3']
+          - __certs | map(attribute='preprocessing') | map('first') | map(attribute='params') | unique == ['$.x509.not_after.timestamp']
+          - "__certs | map(attribute='tags') | reject('contains', {'tag': 'managed-by', 'value': 'ansible'}) | list == []"
+          - __certs_by_key['web.certificate.get[web1.example.test,636]'].delay == '1h'
+          - __certs_by_key['web.certificate.get[sw1.example.test,8729]'].delay == '6h'
+          # The agent interfaces: web1's own, plus one for the certificate agent;
+          # on sw1 the certificate agent's is the main one; old1 gets none.
+          - __web1.interfaces | selectattr('type', '==', '1') | map(attribute='main') | sort == ['0', '1']
+          - __web1_cert_interface.useip == '1'
+          - __web1_cert_interface.port == '10050'
+          - __certs | selectattr('hosts.0.host', '==', 'web1.example.test') | map(attribute='interfaceid') | unique == [__web1_cert_interface.interfaceid]
+          - __sw1.interfaces | selectattr('type', '==', '1') | map(attribute='main') == ['1']
+          - (__sw1.interfaces | selectattr('type', '==', '1') | first).ip == '127.0.0.1'
+          - __old1.interfaces | length == 1
+          - __docs_cert.expression == 'last(/web1.example.test/web.certificate.get[docs.example.test,8443])-now()<12h'
+          - __docs_cert.priority == '4'
+          - __web1_cert.expression == 'last(/web1.example.test/web.certificate.get[web1.example.test,636])-now()<14d'
+          - __web1_cert.priority == '3'
+          - __triggers_by_name['Certificate sw1.example.test:8729 expires soon'].priority == '2'
           - __triggers_by_name['Web check Login page failed'].priority == '4'
           - __triggers_by_name['Web check Login page failed'].expression == 'min(/web1.example.test/web.test.fail[Login page],#2)>0'
           - __triggers_by_name['Web check Front page failed'].priority == '3'
@@ -96,11 +129,21 @@
         __hosts: "{{ __verify_objects.results[0].json.result }}"
         __web1: "{{ __hosts | selectattr('host', '==', 'web1.example.test') | first }}"
         __old1: "{{ __hosts | selectattr('host', '==', 'old1.example.test') | first }}"
+        __sw1: "{{ __hosts | selectattr('host', '==', 'sw1.example.test') | first }}"
+        __web1_cert_interface: "{{ __web1.interfaces | selectattr('ip', '==', '127.0.0.1') | first }}"
+        __expected_cert_keys:
+          - web.certificate.get[docs.example.test,8443]
+          - web.certificate.get[sw1.example.test,8729]
+          - web.certificate.get[web1.example.test,636]
         # Templates come back too, as hosts of their own.
         __httptests: "{{ __verify_objects.results[1].json.result | selectattr('hosts.0.host', 'search', 'example.test') }}"
         __items: "{{ __verify_objects.results[2].json.result | selectattr('hosts.0.host', 'search', 'example.test') }}"
-        __triggers: "{{ __verify_objects.results[3].json.result }}"
+        __certs: "{{ __verify_objects.results[3].json.result | selectattr('hosts.0.host', 'search', 'example.test') }}"
+        __certs_by_key: "{{ dict(__certs | map(attribute='key_') | zip(__certs)) }}"
+        __triggers: "{{ __verify_objects.results[4].json.result }}"
         __triggers_by_name: "{{ dict(__triggers | map(attribute='description') | zip(__triggers)) }}"
+        __docs_cert: "{{ __triggers_by_name['Certificate docs.example.test:8443 expires soon'] }}"
+        __web1_cert: "{{ __triggers_by_name['Certificate web1.example.test:636 expires soon'] }}"
         __expected_keys:
           - net.tcp.service[tcp,molecule-zabbix-db,5432]
           - net.tcp.service[tcp,molecule-zabbix-web,8080]

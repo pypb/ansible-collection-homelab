@@ -1,12 +1,13 @@
 ---
 argument_specs:
   main:
-    short_description: Register a host in Zabbix, with web and TCP checks.
+    short_description: Register a host in Zabbix, with web, TCP and certificate checks.
     description:
       - Creates or updates the host through the Zabbix API, with its groups,
         templates, interfaces and tags, and tags it with C(zabbix_host_config_managed_tag).
       - Adds a web scenario and a trigger for each web check, and a simple check
-        and a trigger for each TCP check, all carrying the same tag.
+        and a trigger for each TCP check, and a certificate expiry item and trigger
+        for each https web check and each certificate check, all carrying the same tag.
       - Doesn't remove hosts or checks that are no longer listed. Delete those in Zabbix.
       - Every task is delegated to C(zabbix_host_config_api_host), an inventory host
         with the C(community.zabbix.zabbix) httpapi connection. The host itself is not contacted.
@@ -94,6 +95,9 @@ argument_specs:
             C(verify_host) (default true), C(timeout) (default C(15s)), C(headers), a list
             of C(name) and C(value), C(attempts) (default 1), C(interval), C(failures)
             and C(severity).
+          - An https web check also gets a certificate check of its URL's host and port,
+            unless C(cert_check) is false. C(cert_expiry_warning) overrides
+            C(zabbix_host_config_cert_expiry_warning) for it.
       zabbix_host_config_tcp_checks:
         type: list
         elements: dict
@@ -117,3 +121,41 @@ argument_specs:
         type: int
         default: 2
         description: Failed runs in a row before a check without its own C(failures) alerts.
+      zabbix_host_config_cert_checks:
+        type: list
+        elements: dict
+        default: []
+        description:
+          - Certificate checks of TLS endpoints besides those of the https web checks,
+            such as an API on its own port. Each alerts when the certificate expires
+            within C(zabbix_host_config_cert_expiry_warning).
+          - Optional keys are C(host) (default C(zabbix_host_config_interface_dns)),
+            C(port) (default 443), C(expiry_warning), C(interval) and C(severity).
+          - One for the same host and port as an https web check replaces that one's.
+            Of several https web checks with the same host and port, the first sets it.
+          - The certificate is fetched with C(web.certificate.get) of the Zabbix agent 2
+            at C(zabbix_host_config_cert_agent_ip), even when it's expired or not trusted.
+      zabbix_host_config_cert_check_interval:
+        type: str
+        default: 1h
+        description: How often certificate checks without their own C(interval) run.
+      zabbix_host_config_cert_expiry_warning:
+        type: str
+        default: 14d
+        description:
+          - How long before a certificate expires its check alerts, as a Zabbix time
+            with a suffix, such as C(14d) or C(12h). Set it below the lifetime of
+            short-lived certificates.
+      zabbix_host_config_cert_agent_ip:
+        type: str
+        default: 127.0.0.1
+        description:
+          - The address of the Zabbix agent 2 that fetches certificates. The role adds
+            an agent interface with it to hosts with certificate checks, the main one
+            if the host has no other agent interface.
+          - The default is the agent on the Zabbix server. The server connects to it
+            the way the host's C(zabbix_host_config_tls_connect) says.
+      zabbix_host_config_cert_agent_port:
+        type: str
+        default: "10050"
+        description: The port of that agent.

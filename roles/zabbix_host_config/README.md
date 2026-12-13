@@ -7,6 +7,8 @@ runs:
   and tags it `managed-by: ansible`.
 - Adds a web scenario for each web check and a simple check for each TCP check,
   each with a trigger that fires after a number of failed runs in a row.
+- Adds a certificate check for each https web check and each listed TLS endpoint,
+  with a trigger that fires when the certificate is about to expire.
 
 Every task is delegated to `zabbix_host_config_api_host`, an inventory host with
 the `community.zabbix.zabbix` httpapi connection. The host being registered isn't
@@ -39,6 +41,11 @@ contacted, so the role works for devices Ansible can't log in to.
 | `zabbix_host_config_check_interval` | `1m` | How often checks run |
 | `zabbix_host_config_check_severity` | `average` | The severity of the checks' triggers |
 | `zabbix_host_config_check_failures` | `2` | Failed runs in a row before a check alerts |
+| `zabbix_host_config_cert_checks` | `[]` | Certificate checks of other TLS endpoints, see below |
+| `zabbix_host_config_cert_check_interval` | `1h` | How often certificate checks run |
+| `zabbix_host_config_cert_expiry_warning` | `14d` | How long before a certificate expires its check alerts |
+| `zabbix_host_config_cert_agent_ip` | `127.0.0.1` | The Zabbix agent 2 that fetches certificates |
+| `zabbix_host_config_cert_agent_port` | `10050` | That agent's port |
 
 A check's `name` must be unique among the host's web checks or TCP checks, and
 can't contain `[`, `]`, `,` or `"`, since it ends up in item keys.
@@ -61,6 +68,30 @@ A TCP check is a simple check, `net.tcp.service`, run by the Zabbix server. Besi
 
 Both also take `interval`, `failures` and `severity`, overriding the defaults
 above.
+
+A certificate check is an item, `web.certificate.get[<host>,<port>]`, holding
+when the certificate expires, and a trigger, `Certificate <host>:<port> expires
+soon`, that fires when that's less than `zabbix_host_config_cert_expiry_warning`
+away, or past. Every https web check gets one for its URL's host and port, with
+the web check's `severity`, unless it sets `cert_check: false`; it can set
+`cert_expiry_warning` too. For other TLS endpoints, such as an API on its own
+port, list them in `zabbix_host_config_cert_checks`, each with `host` (default
+`zabbix_host_config_interface_dns`), `port` (default 443), and optionally
+`expiry_warning`, `interval` and `severity`. There's one check per host and
+port: when several web checks share one, the first sets it, and a listed
+endpoint replaces it. Give short-lived certificates an
+`expiry_warning` below their lifetime, such as `12h` for a day-long one.
+
+The web scenarios only fail once a certificate has expired, and only for
+https; the certificate checks warn ahead, for any TLS port.
+
+The certificates are fetched by a Zabbix agent 2, which returns them even when
+they're expired or not trusted. By default that's the agent on the Zabbix server,
+at `127.0.0.1`: the role adds an agent interface with
+`zabbix_host_config_cert_agent_ip` to hosts with certificate checks, the main one
+if the host has no other agent interface. The server connects to it the way the
+host's `zabbix_host_config_tls_connect` says, so that has to match what the agent
+accepts, even on a host that's otherwise only watched over SNMP.
 
 ## Example
 
@@ -89,9 +120,13 @@ zabbix_host_config_web_checks:
     url: https://wiki.example.com/healthz
     required: ok
     severity: high
+    cert_check: false
 zabbix_host_config_tcp_checks:
   - name: PostgreSQL
     port: 5432
+zabbix_host_config_cert_checks:
+  - port: 8443
+    expiry_warning: 12h
 ```
 
 ```yaml
