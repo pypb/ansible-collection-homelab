@@ -1,0 +1,9 @@
+---
+bugfixes:
+  - >-
+    server_baseline, ubuntu_k3s_node - when they purge ``update-notifier-common``,
+    they install its APT hook that marks each successful update in
+    ``/var/lib/apt/periodic/update-success-stamp``. The apt module times
+    ``cache_valid_time`` from that stamp, which stayed as it was when the package
+    was purged, so every apt task with ``cache_valid_time`` refreshed the package
+    lists.
