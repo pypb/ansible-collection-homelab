@@ -52,8 +52,7 @@ migrated into `roles/`.
     `routeros_config_steps_*` variables, with switch ports described once, SSH keys,
     an export and a device backup
   - `zabbix_host_config`: registers a host in Zabbix through the API, with web and
-    TCP checks, tagged `managed-by: ansible`, removing the tagged checks no longer
-    listed, plus a `prune_hosts` entry point for tagged hosts no longer kept
+    TCP checks, tagged `managed-by: ansible`
 - Playbooks:
   - `site`: configures servers in phases (access, base, firewall, services,
     monitoring, backup), running each role where its `site_<role>` variable is
@@ -73,8 +72,6 @@ migrated into `roles/`.
   - filters `routeros_config_plan`, `routeros_config_ports` and
     `routeros_ssh_fingerprint` in `plugins/filter/routeros.py`, with their docs in
     `.yml` files beside it
-  - module `zabbix_api` in `plugins/modules/zabbix_api.py`: any Zabbix API call over
-    the `community.zabbix` httpapi connection
 
 Update these lists, and the matching sections of `README.md`, when content is
 added.

@@ -26,8 +26,3 @@ zabbix_host_config_tcp_checks: []
 zabbix_host_config_check_interval: 1m
 zabbix_host_config_check_severity: average
 zabbix_host_config_check_failures: 2
-zabbix_host_config_prune_checks: true
-
-# The prune_hosts entry point
-zabbix_host_config_prune_hosts_keep: []
-zabbix_host_config_prune_hosts_max: 3

@@ -7,10 +7,6 @@ runs:
   and tags it `managed-by: ansible`.
 - Adds a web scenario for each web check and a simple check for each TCP check,
   each with a trigger that fires after a number of failed runs in a row.
-- Removes the checks on the host that carry the tag but are no longer listed.
-  Checks made by hand, or that come from templates, stay.
-- Its `prune_hosts` entry point removes the hosts that carry the tag but are no
-  longer in a list of hosts to keep.
 
 Every task is delegated to `zabbix_host_config_api_host`, an inventory host with
 the `community.zabbix.zabbix` httpapi connection. The host being registered isn't
@@ -37,19 +33,20 @@ contacted, so the role works for devices Ansible can't log in to.
 | `zabbix_host_config_tls_connect` | `4` | How the server connects to the agent: 1 unencrypted, 2 PSK, 4 certificate |
 | `zabbix_host_config_tls_accept` | `4` | What the server accepts from the agent, a sum of 1, 2 and 4 |
 | `zabbix_host_config_tags` | `[]` | Host tags, each with `tag` and `value` |
-| `zabbix_host_config_managed_tag` | `{tag: managed-by, value: ansible}` | The tag that marks what Ansible manages. Only hosts and checks with it are ever removed |
+| `zabbix_host_config_managed_tag` | `{tag: managed-by, value: ansible}` | The tag that marks what Ansible manages |
 | `zabbix_host_config_web_checks` | `[]` | Web checks, see below |
 | `zabbix_host_config_tcp_checks` | `[]` | TCP checks, see below |
 | `zabbix_host_config_check_interval` | `1m` | How often checks run |
 | `zabbix_host_config_check_severity` | `average` | The severity of the checks' triggers |
 | `zabbix_host_config_check_failures` | `2` | Failed runs in a row before a check alerts |
-| `zabbix_host_config_prune_checks` | `true` | Remove the managed checks that are no longer listed |
-| `zabbix_host_config_prune_hosts_keep` | `[]` | For `prune_hosts`: the managed hosts to keep. Must not be empty |
-| `zabbix_host_config_prune_hosts_max` | `3` | For `prune_hosts`: the most hosts one run may delete. More fails without deleting any |
 
 A check's `name` must be unique among the host's web checks or TCP checks, and
-can't contain `[`, `]`, `,` or `"`, since it ends up in item keys. Renaming a
-check replaces it, losing its history.
+can't contain `[`, `]`, `,` or `"`, since it ends up in item keys.
+
+The role never removes anything. When a check is dropped from the list or
+renamed, or a host leaves the inventory, delete the old one in Zabbix. Hosts,
+web scenarios, items and triggers created by the role are tagged
+`managed-by: ansible`, which makes them easy to find.
 
 A web check is a web scenario with one step, run by the Zabbix server. Besides
 `name` and `url`, it takes `status_codes` (default `[200]`), `required`, text the
@@ -105,14 +102,6 @@ zabbix_host_config_tcp_checks:
     - name: Register the host
       ansible.builtin.include_role:
         name: pypb.homelab.zabbix_host_config
-
-    - name: Remove the hosts that have left the group
-      ansible.builtin.include_role:
-        name: pypb.homelab.zabbix_host_config
-        tasks_from: prune_hosts
-      vars:
-        zabbix_host_config_prune_hosts_keep: "{{ groups['servers'] }}"
-      run_once: true
 ```
 
 The account behind the API token needs write access to the hosts' groups and

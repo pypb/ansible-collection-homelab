@@ -2,16 +2,8 @@
 minor_changes:
   - >-
     zabbix_host_config - new role that registers a host in Zabbix through its API,
-    with web and TCP checks of its services, tags what it manages
-    ``managed-by: ansible``, and removes the managed checks that are no longer listed.
+    with web and TCP checks of its services, and tags what it creates
+    ``managed-by: ansible``.
   - >-
-    zabbix_host_config - new ``prune_hosts`` entry point that removes the managed
-    hosts that are not in a list to keep, refusing to remove more than
-    ``zabbix_host_config_prune_hosts_max`` at once.
-  - >-
-    zabbix_api - new module that calls any Zabbix API method over the
-    ``community.zabbix`` httpapi connection.
-  - >-
-    site - registers hosts in Zabbix with the ``zabbix_host_config`` role, which tags
-    them ``managed-by: ansible``, and with ``site_zabbix_host_prune`` removes the
-    managed hosts that have left the inventory.
+    site - registers hosts in Zabbix with the ``zabbix_host_config`` role, which also
+    tags them ``managed-by: ansible``.

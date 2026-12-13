@@ -108,7 +108,3 @@
         label: "{{ item.name }}"
       vars:
         __zabbix_host_config_tcp_key: "net.tcp.service[tcp,{{ item.host | default(zabbix_host_config_interface_dns) }},{{ item.port }}]"
-
-    - name: Remove the checks Ansible no longer has
-      ansible.builtin.include_tasks: prune_checks.yml
-      when: zabbix_host_config_prune_checks | bool

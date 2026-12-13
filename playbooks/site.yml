@@ -294,27 +294,6 @@
         - zabbix_host
       when: site_zabbix_host | default(false) | bool
 
-    # Once for the whole inventory, not only the hosts in this run, so that
-    # --limit doesn't make the others look stale.
-    - name: Remove the Zabbix hosts that have left the inventory
-      ansible.builtin.include_role:
-        name: pypb.homelab.zabbix_host_config
-        tasks_from: prune_hosts
-        apply:
-          tags:
-            - zabbix_host
-      vars:
-        zabbix_host_config_prune_hosts_keep: >-
-          {%- set keep = [] -%}
-          {%- for host in groups['all'] if hostvars[host].site_zabbix_host | default(false) | bool -%}
-          {%- set _ = keep.append(hostvars[host].zabbix_host_config_host_name | default(host)) -%}
-          {%- endfor -%}
-          {{ keep + site_zabbix_host_prune_keep | default([]) }}
-      run_once: true
-      tags:
-        - zabbix_host
-      when: site_zabbix_host_prune | default(false) | bool
-
     - name: Set up Grafana Alloy
       ansible.builtin.include_role:
         name: grafana.grafana.alloy

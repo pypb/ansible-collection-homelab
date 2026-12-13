@@ -52,7 +52,7 @@ ansible-galaxy collection install git+https://github.com/pypb/ansible-collection
 | [`pypb.homelab.docker_traefik`](roles/docker_traefik/README.md) | Traefik with Docker Compose, with its static configuration and files of dynamic configuration that it reloads by itself, and rotation of its log files | Debian 13, Ubuntu 24.04 and 26.04 |
 | [`pypb.homelab.ocfs2`](roles/ocfs2/README.md) | Sets up the OCFS2 cluster file system with the o2cb cluster stack, its kernel module, fencing and the mounts | Debian 13, Ubuntu 24.04 and 26.04 |
 | [`pypb.homelab.routeros_config`](roles/routeros_config/README.md) | MikroTik RouterOS configuration as code: numbered steps merged from any number of inventory variables and applied through the API, switch ports described once, SSH keys, an export before and an encrypted backup after a change | RouterOS 7 |
-| [`pypb.homelab.zabbix_host_config`](roles/zabbix_host_config/README.md) | Registers a host in Zabbix through its API, with web and TCP checks of its services, and removes the checks and hosts that Ansible no longer has, leaving the ones made by hand | Zabbix 6.4 or newer |
+| [`pypb.homelab.zabbix_host_config`](roles/zabbix_host_config/README.md) | Registers a host in Zabbix through its API, with web and TCP checks of its services, tagging what it creates `managed-by: ansible` | Zabbix 6.4 or newer |
 
 ### Playbooks
 
@@ -108,11 +108,7 @@ Docker.
 
 `zabbix_host` registers the host, with its checks, through the Zabbix API host in
 `zabbix_host_config_api_host`; see the
-[`zabbix_host_config` role](roles/zabbix_host_config/README.md). When
-`site_zabbix_host_prune` is true, it then removes, once per run, the Zabbix hosts
-tagged as managed by Ansible that aren't an inventory host with `site_zabbix_host`
-true or listed in `site_zabbix_host_prune_keep`. The whole inventory counts, not only
-the hosts in the run, so `--limit` is safe.
+[`zabbix_host_config` role](roles/zabbix_host_config/README.md).
 
 The roles from outside this collection are included when they run, so they only have
 to be installed when a host enables them. `community.zabbix` is always needed.
@@ -241,7 +237,6 @@ The playbook targets the hosts in `routeros_hosts`, which defaults to the
 | [`pypb.homelab.routeros_config_plan`](plugins/filter/routeros_config_plan.yml) | filter | Orders and checks the steps of `routeros_config`, joining the operations on the same path |
 | [`pypb.homelab.routeros_config_ports`](plugins/filter/routeros_config_ports.yml) | filter | Turns ports and bridges described once into bridge, ethernet, PoE, bridge port and bridge VLAN entries |
 | [`pypb.homelab.routeros_ssh_fingerprint`](plugins/filter/routeros_ssh_fingerprint.yml) | filter | The SHA256 fingerprint of an SSH public key, as RouterOS shows it |
-| [`pypb.homelab.zabbix_api`](plugins/modules/zabbix_api.py) | module | Calls any Zabbix API method over the `community.zabbix` httpapi connection, for what that collection has no module for |
 
 ### Collection-wide variables
 

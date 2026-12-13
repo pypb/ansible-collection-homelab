@@ -7,8 +7,7 @@ argument_specs:
         templates, interfaces and tags, and tags it with C(zabbix_host_config_managed_tag).
       - Adds a web scenario and a trigger for each web check, and a simple check
         and a trigger for each TCP check, all carrying the same tag.
-      - Removes the web scenarios and simple checks on the host that carry the tag
-        but are no longer listed. Checks made by hand or that come from templates stay.
+      - Doesn't remove hosts or checks that are no longer listed. Delete those in Zabbix.
       - Every task is delegated to C(zabbix_host_config_api_host), an inventory host
         with the C(community.zabbix.zabbix) httpapi connection. The host itself is not contacted.
       - Needs C(community.zabbix).
@@ -81,7 +80,7 @@ argument_specs:
           value: ansible
         description:
           - The tag, with C(tag) and C(value), that marks what Ansible manages.
-          - Only hosts, web scenarios and simple checks with it are ever removed.
+          - The role never removes anything. The tag makes what it created easy to find.
       zabbix_host_config_web_checks:
         type: list
         elements: dict
@@ -118,38 +117,3 @@ argument_specs:
         type: int
         default: 2
         description: Failed runs in a row before a check without its own C(failures) alerts.
-      zabbix_host_config_prune_checks:
-        type: bool
-        default: true
-        description: Whether to remove the managed checks on the host that are no longer listed.
-
-  prune_hosts:
-    short_description: Remove the Zabbix hosts that Ansible no longer manages.
-    description:
-      - Deletes the hosts that carry C(zabbix_host_config_managed_tag) but are not in
-        C(zabbix_host_config_prune_hosts_keep). Hosts without the tag stay.
-      - Run it once, delegated like C(main), not once for every host.
-      - Refuses an empty keep list, and fails without deleting anything when more
-        than C(zabbix_host_config_prune_hosts_max) hosts would go.
-    author:
-      - pypb
-    options:
-      zabbix_host_config_api_host:
-        type: str
-        required: true
-        description: The inventory host that the API calls are delegated to.
-      zabbix_host_config_managed_tag:
-        type: dict
-        default:
-          tag: managed-by
-          value: ansible
-        description: The tag that marks what Ansible manages.
-      zabbix_host_config_prune_hosts_keep:
-        type: list
-        elements: str
-        required: true
-        description: The technical names of the managed hosts to keep.
-      zabbix_host_config_prune_hosts_max:
-        type: int
-        default: 3
-        description: The most hosts one run may delete.

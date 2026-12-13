@@ -1,1 +1,0 @@
-plugins/modules/zabbix_api.py validate-modules:missing-gplv3-license # The collection is Apache-2.0
