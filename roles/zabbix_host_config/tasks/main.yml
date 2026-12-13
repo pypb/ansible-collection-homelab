@@ -55,7 +55,8 @@
               required: "{{ item.required | default('') }}"
               follow_redirects: "{{ item.follow_redirects | default(true) }}"
               timeout: "{{ item.timeout | default('15s') }}"
-              retrieve_mode: "{{ 'only_headers' if item.required is not defined else 'only_body' }}"
+              # Headers only would send HEAD, which some apps refuse with 405.
+              retrieve_mode: only_body
       loop: "{{ zabbix_host_config_web_checks }}"
       loop_control:
         label: "{{ item.name }}"

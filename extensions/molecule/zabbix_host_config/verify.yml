@@ -79,6 +79,8 @@
           - __httptests | map(attribute='hosts') | map('first') | map(attribute='host') | unique == ['web1.example.test']
           - (__httptests | selectattr('name', '==', 'Login page') | first).steps[0].required == 'Zabbix'
           - (__httptests | selectattr('name', '==', 'Front page') | first).steps[0].url == 'http://molecule-zabbix-web:8080/'
+          # 0: body, so a GET. Headers only would be a HEAD.
+          - __httptests | map(attribute='steps') | map('first') | map(attribute='retrieve_mode') | unique == ['0']
           - "{'tag': 'managed-by', 'value': 'ansible'} in (__httptests | first).tags"
           - __items | map(attribute='key_') | sort == __expected_keys
           - "__items | map(attribute='tags') | reject('contains', {'tag': 'managed-by', 'value': 'ansible'}) | list == []"
