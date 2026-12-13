@@ -12,7 +12,7 @@
     that: not __ubuntu_k3s_node_cloud_init_netplan['stat']['exists']
     fail_msg: >-
       /etc/netplan/50-cloud-init.yaml was written by cloud-init. Write your own netplan
-      file and set ubuntu_k3s_node_netplan_file, or remove cloud-init from
+      file as {{ ubuntu_k3s_node_netplan_file }}, or remove cloud-init from
       ubuntu_k3s_node_unneeded_packages.
     quiet: true
   when: "'cloud-init' in __ubuntu_k3s_node_purge"

@@ -46,7 +46,7 @@ that doesn't have k3s yet, so k3s finds its configuration when it first starts.
 | `ubuntu_k3s_node_packages` | `[nfs-common]` | Packages to install |
 | `ubuntu_k3s_node_conflicting_packages` | Docker, `prometheus-node-exporter`, `ufw` | Packages that conflict with k3s, or that the cluster runs itself. Purged |
 | `ubuntu_k3s_node_unneeded_packages` | See [Removed packages](#removed-packages) | Packages a node doesn't need. Purged |
-| `ubuntu_k3s_node_netplan_file` | `""` | The host's own netplan file. Set, cloud-init stops writing network configuration. See [cloud-init's network configuration](#cloud-inits-network-configuration) |
+| `ubuntu_k3s_node_netplan_file` | `/etc/netplan/00-static-ethernet.yaml` | The host's own netplan file. Where it exists, cloud-init stops writing network configuration. See [cloud-init's network configuration](#cloud-inits-network-configuration) |
 | `ubuntu_k3s_node_masked_units` | `[]` | Units to stop and mask, such as `thermald.service` |
 | `ubuntu_k3s_node_sysctl` | `{vm.overcommit_memory: 1}` | Settings for `/etc/sysctl.d/95-k8s.conf` |
 | `ubuntu_k3s_node_blacklisted_modules` | `btrfs` and the RAID modules | Kernel modules that may not be loaded |
@@ -174,7 +174,7 @@ installed are skipped. Override the list to keep any of them.
 - **snapd:** purging it removes every installed snap with its data.
 - **cloud-init:** the role fails before purging it if `/etc/netplan/50-cloud-init.yaml`
   exists, because nothing would update that configuration afterwards. Write your
-  own netplan file and set `ubuntu_k3s_node_netplan_file` first, or keep cloud-init.
+  own netplan file as `ubuntu_k3s_node_netplan_file` first, or keep cloud-init.
 - **ubuntu-pro-client:** apt also removes `update-manager-core` with it.
 - **Leftovers:** the role doesn't run `apt autoremove`. Dependencies that are no
   longer needed stay until you remove them.
@@ -189,11 +189,9 @@ it was deleted. netplan merges every file in `/etc/netplan`, so on a host that a
 its own file, an interface can end up with a DHCP lease beside its static
 addresses.
 
-Set `ubuntu_k3s_node_netplan_file` to the host's own file, such as
-`/etc/netplan/00-static-ethernet.yaml`, once it's written. The role then:
+On hosts that have their own file, `ubuntu_k3s_node_netplan_file`, by default
+`/etc/netplan/00-static-ethernet.yaml`, the role:
 
-- fails if that file doesn't exist, so a host never loses its only network
-  configuration;
 - writes `network: {config: disabled}` to
   `/etc/cloud/cloud.cfg.d/99-disable-network-config.cfg`, where `/etc/cloud/cloud.cfg.d`
   exists;
@@ -202,11 +200,10 @@ Set `ubuntu_k3s_node_netplan_file` to the host's own file, such as
 
 The host's own file must hold its whole network configuration, since netplan no
 longer merges cloud-init's into it. With cloud-init's file gone, the role can also
-purge `cloud-init` if it's in `ubuntu_k3s_node_unneeded_packages`.
-
-```yaml
-ubuntu_k3s_node_netplan_file: /etc/netplan/00-static-ethernet.yaml
-```
+purge `cloud-init` if it's in `ubuntu_k3s_node_unneeded_packages`. Hosts without
+that file are left alone, so cloud-init's file is never the only one deleted. Set
+the variable to another file name, or to `""` to leave cloud-init's network
+configuration alone everywhere.
 
 ## containerd AppArmor profile
 
