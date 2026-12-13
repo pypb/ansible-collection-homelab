@@ -86,6 +86,17 @@ releases:
     fragments:
     - apt_cache_valid_time.yml
     release_date: '2026-12-13'
+  0.16.1:
+    changes:
+      bugfixes:
+      - server_baseline, ubuntu_k3s_node - when they purge ``update-notifier-common``,
+        they install its APT hook that marks each successful update in ``/var/lib/apt/periodic/update-success-stamp``.
+        The apt module times ``cache_valid_time`` from that stamp, which stayed as
+        it was when the package was purged, so every apt task with ``cache_valid_time``
+        refreshed the package lists.
+    fragments:
+    - apt_update_success_stamp.yml
+    release_date: '2026-12-13'
   0.2.0:
     changes:
       minor_changes:
