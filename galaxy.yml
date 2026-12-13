@@ -1,7 +1,7 @@
 ---
 namespace: pypb
 name: homelab
-version: 0.15.1
+version: 0.16.0
 readme: README.md
 authors:
   - pypb <24555025+pypb@users.noreply.github.com>

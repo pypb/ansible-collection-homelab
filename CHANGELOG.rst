@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.16.0
+=======
+
+Minor Changes
+-------------
+
+- site - every phase sets ``cache_valid_time`` for ``ansible.builtin.apt`` in ``module_defaults``, from the new ``site_apt_cache_valid_time`` (default 3600, as in the collection's roles), so roles from elsewhere that refresh the package lists on every run, such as ``community.zabbix.zabbix_agent``, refresh them only when they're stale.
+
 v0.15.1
 =======
 
