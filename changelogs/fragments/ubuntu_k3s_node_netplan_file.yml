@@ -1,7 +1,0 @@
----
-minor_changes:
-  - >-
-    ubuntu_k3s_node - add ``ubuntu_k3s_node_netplan_file``, the host's own netplan file, by default
-    ``/etc/netplan/00-static-ethernet.yaml``. On hosts where it exists, the role stops cloud-init from writing network configuration, deletes
-    ``/etc/netplan/50-cloud-init.yaml``, and regenerates the netplan configuration and restarts
-    systemd-networkd, so that cloud-init no longer adds a DHCP lease beside the host's own addresses.
