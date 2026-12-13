@@ -26,3 +26,12 @@ zabbix_host_config_tcp_checks: []
 zabbix_host_config_check_interval: 1m
 zabbix_host_config_check_severity: average
 zabbix_host_config_check_failures: 2
+
+# Certificate checks: one for each https web check, plus these TLS endpoints.
+zabbix_host_config_cert_checks: []
+zabbix_host_config_cert_check_interval: 1h
+zabbix_host_config_cert_expiry_warning: 14d
+# The Zabbix agent 2 that fetches the certificates, through an extra agent
+# interface on the host: by default the one on the Zabbix server itself.
+zabbix_host_config_cert_agent_ip: 127.0.0.1
+zabbix_host_config_cert_agent_port: "10050"

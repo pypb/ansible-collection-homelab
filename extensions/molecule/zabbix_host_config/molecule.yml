@@ -4,6 +4,7 @@
 platforms:
   - name: web1.example.test
   - name: old1.example.test
+  - name: sw1.example.test
 
 provisioner:
   name: ansible
@@ -47,6 +48,17 @@ provisioner:
                 url: http://molecule-zabbix-web:8080/index.php
                 required: Zabbix
                 severity: high
+              - name: Docs
+                url: https://docs.example.test:8443/guide
+                severity: high
+                cert_expiry_warning: 12h
+              - name: Docs search
+                url: HTTPS://docs.example.test:8443/search
+              - name: Status
+                url: https://status.example.test/
+                cert_check: false
+            zabbix_host_config_cert_checks:
+              - port: 636
             zabbix_host_config_tcp_checks:
               - name: HTTP
                 host: molecule-zabbix-web
@@ -59,6 +71,21 @@ provisioner:
             zabbix_host_config_tcp_checks:
               - name: SSH
                 port: 22
+          # Only SNMP, so the certificate agent's interface is the main agent one.
+          sw1.example.test:
+            zabbix_host_config_interfaces:
+              - type: snmp
+                main: 1
+                useip: 0
+                dns: sw1.example.test
+                port: "161"
+                details:
+                  version: 2
+                  community: public
+            zabbix_host_config_cert_checks:
+              - port: 8729
+                interval: 6h
+                severity: warning
   config_options:
     defaults:
       collections_path: ${ANSIBLE_COLLECTIONS_PATH}
