@@ -54,6 +54,16 @@ argument_specs:
         description:
           - Packages a k3s node doesn't need. They're purged, without autoremove.
           - The role fails before purging C(cloud-init) if cloud-init wrote the netplan configuration.
+      ubuntu_k3s_node_netplan_file:
+        type: str
+        default: /etc/netplan/00-static-ethernet.yaml
+        description:
+          - The host's own netplan file. Hosts where it doesn't exist are left alone.
+          - Where it exists, the role turns off cloud-init's network configuration in
+            C(/etc/cloud/cloud.cfg.d/99-disable-network-config.cfg) and deletes C(/etc/netplan/50-cloud-init.yaml). When
+            it deletes that file, it regenerates the netplan configuration and restarts systemd-networkd, so addresses
+            that only cloud-init's file configured, such as a DHCP lease, go away.
+          - Empty leaves cloud-init's network configuration alone on every host.
       ubuntu_k3s_node_masked_units:
         type: list
         elements: str

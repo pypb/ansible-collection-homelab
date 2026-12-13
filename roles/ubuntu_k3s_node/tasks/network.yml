@@ -1,0 +1,36 @@
+---
+# cloud-init can write 50-cloud-init.yaml again at boot, and netplan merges it with
+# the host's own file: an interface then gets a DHCP lease beside its static
+# addresses. Only take cloud-init's file away when the host has its own, so a host
+# never loses its only network configuration.
+- name: Look for the host's own netplan file
+  ansible.builtin.stat:
+    path: "{{ ubuntu_k3s_node_netplan_file }}"
+  register: __ubuntu_k3s_node_netplan_file
+
+- name: Take the network configuration from cloud-init
+  when: __ubuntu_k3s_node_netplan_file['stat']['isreg'] | default(false)
+  block:
+    # Only where cloud-init is, or was, installed.
+    - name: Look for cloud-init's configuration directory
+      ansible.builtin.stat:
+        path: /etc/cloud/cloud.cfg.d
+      register: __ubuntu_k3s_node_cloud_cfg_d
+
+    - name: Stop cloud-init from writing network configuration
+      ansible.builtin.copy:
+        content: |
+          network: {config: disabled}
+        dest: /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg
+        owner: root
+        group: root
+        mode: "0644"
+      when: __ubuntu_k3s_node_cloud_cfg_d['stat']['isdir'] | default(false)
+
+    - name: Delete cloud-init's netplan file
+      ansible.builtin.file:
+        path: /etc/netplan/50-cloud-init.yaml
+        state: absent
+      notify:
+        - Generate the netplan configuration for the k3s node
+        - Restart systemd-networkd for the k3s node

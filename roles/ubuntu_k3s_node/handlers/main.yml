@@ -13,6 +13,14 @@
     argv: [apparmor_parser, --replace, /etc/apparmor.d/cri-containerd.apparmor.d]
   changed_when: true
 
+# Before systemd-networkd restarts, so that it reads the new configuration. Hosts
+# without netplan have nothing to generate.
+- name: Generate the netplan configuration for the k3s node
+  ansible.builtin.command:
+    argv: [netplan, generate]
+    removes: /usr/sbin/netplan
+  changed_when: true
+
 # networkd.conf is only read at start. try-restart leaves a stopped or missing
 # unit alone. With the new settings loaded first, the restart keeps Cilium's routes.
 - name: Restart systemd-networkd for the k3s node
