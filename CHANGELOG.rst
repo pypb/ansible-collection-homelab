@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.15.1
+=======
+
+Bugfixes
+--------
+
+- zabbix_host_config - web checks without ``required`` text now send GET, not HEAD. Apps that refuse HEAD, such as Home Assistant and Navidrome, answered 405 and the check failed.
+
 v0.15.0
 =======
 
