@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.17.0
+=======
+
+Minor Changes
+-------------
+
+- zabbix_host_config - certificate checks. Every https web check now also gets an item with its certificate's expiry and a trigger that fires ``zabbix_host_config_cert_expiry_warning`` (default ``14d``) before it, and ``zabbix_host_config_cert_checks`` adds them for other TLS endpoints. A Zabbix agent 2, by default the one on the Zabbix server, fetches the certificates, through an agent interface the role adds to the host.
+
 v0.16.1
 =======
 
