@@ -1,0 +1,49 @@
+---
+# Deletes the Zabbix hosts that carry zabbix_host_config_managed_tag but aren't
+# in zabbix_host_config_prune_hosts_keep. Run it once, not for every host.
+- name: Check the settings
+  ansible.builtin.assert:
+    that:
+      - zabbix_host_config_api_host | default('') | length > 0
+      - zabbix_host_config_prune_hosts_keep | length > 0
+    fail_msg: >-
+      Set zabbix_host_config_api_host, and list the hosts to keep in
+      zabbix_host_config_prune_hosts_keep. An empty list would delete every
+      managed host.
+    quiet: true
+
+- name: Remove the hosts Ansible no longer has
+  delegate_to: "{{ zabbix_host_config_api_host }}"
+  become: false
+  vars:
+    __zabbix_host_config_stale_hosts: >-
+      {{ __zabbix_host_config_managed_hosts.result
+         | rejectattr('host', 'in', zabbix_host_config_prune_hosts_keep) }}
+  block:
+    - name: Find the managed hosts
+      pypb.homelab.zabbix_api:
+        method: host.get
+        params:
+          output: [hostid, host]
+          tags:
+            - tag: "{{ zabbix_host_config_managed_tag.tag }}"
+              value: "{{ zabbix_host_config_managed_tag.value }}"
+              # 1: equals
+              operator: 1
+      register: __zabbix_host_config_managed_hosts
+
+    - name: Check that not too many hosts would go
+      ansible.builtin.assert:
+        that:
+          - __zabbix_host_config_stale_hosts | length <= zabbix_host_config_prune_hosts_max | int
+        fail_msg: >-
+          {{ __zabbix_host_config_stale_hosts | length }} managed hosts are not in
+          zabbix_host_config_prune_hosts_keep, more than
+          zabbix_host_config_prune_hosts_max ({{ zabbix_host_config_prune_hosts_max }}):
+          {{ __zabbix_host_config_stale_hosts | map(attribute='host') | join(', ') }}
+        quiet: true
+
+    - name: Remove the hosts
+      pypb.homelab.zabbix_api:
+        method: host.delete
+        params: "{{ __zabbix_host_config_stale_hosts | map(attribute='hostid') }}"

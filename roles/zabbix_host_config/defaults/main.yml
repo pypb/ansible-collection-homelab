@@ -1,0 +1,33 @@
+---
+# zabbix_host_config_api_host has no default: it's the inventory host the API
+# calls are delegated to.
+zabbix_host_config_host_name: "{{ inventory_hostname }}"
+zabbix_host_config_visible_name: "{{ inventory_hostname_short }}"
+zabbix_host_config_description: ""
+zabbix_host_config_groups: []
+zabbix_host_config_link_templates: []
+zabbix_host_config_interface_dns: "{{ inventory_hostname }}"
+zabbix_host_config_interfaces:
+  - type: agent
+    main: 1
+    useip: 0
+    dns: "{{ zabbix_host_config_interface_dns }}"
+    port: "10050"
+# 1: no encryption, 2: PSK, 4: certificate
+zabbix_host_config_tls_connect: 4
+zabbix_host_config_tls_accept: 4
+zabbix_host_config_tags: []
+zabbix_host_config_managed_tag:
+  tag: managed-by
+  value: ansible
+
+zabbix_host_config_web_checks: []
+zabbix_host_config_tcp_checks: []
+zabbix_host_config_check_interval: 1m
+zabbix_host_config_check_severity: average
+zabbix_host_config_check_failures: 2
+zabbix_host_config_prune_checks: true
+
+# The prune_hosts entry point
+zabbix_host_config_prune_hosts_keep: []
+zabbix_host_config_prune_hosts_max: 3

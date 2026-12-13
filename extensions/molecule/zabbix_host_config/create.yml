@@ -1,0 +1,63 @@
+---
+- name: Create test environment
+  hosts: molecule-host
+  gather_facts: false
+  vars:
+    __molecule_zabbix_version: alpine-7.0-latest
+    __molecule_db_env:
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix
+      POSTGRES_DB: zabbix
+      DB_SERVER_HOST: molecule-zabbix-db
+  tasks:
+    - name: Create the network
+      community.docker.docker_network:
+        name: molecule-zabbix
+
+    - name: Start PostgreSQL
+      community.docker.docker_container:
+        name: molecule-zabbix-db
+        image: docker.io/library/postgres:17-alpine
+        env: "{{ __molecule_db_env }}"
+        networks:
+          - name: molecule-zabbix
+        state: started
+
+    - name: Start the Zabbix server
+      community.docker.docker_container:
+        name: molecule-zabbix-server
+        image: "docker.io/zabbix/zabbix-server-pgsql:{{ __molecule_zabbix_version }}"
+        env: "{{ __molecule_db_env }}"
+        networks:
+          - name: molecule-zabbix
+        state: started
+
+    - name: Start the Zabbix web frontend
+      community.docker.docker_container:
+        name: molecule-zabbix-web
+        image: "docker.io/zabbix/zabbix-web-nginx-pgsql:{{ __molecule_zabbix_version }}"
+        env: "{{ __molecule_db_env | combine({'ZBX_SERVER_HOST': 'molecule-zabbix-server', 'PHP_TZ': 'UTC'}) }}"
+        networks:
+          - name: molecule-zabbix
+        published_ports:
+          - 127.0.0.1:18080:8080
+        state: started
+
+    # The server creates the database schema when it first starts, so logging in
+    # only works once that's done.
+    - name: Wait for the API
+      ansible.builtin.uri:
+        url: http://127.0.0.1:18080/api_jsonrpc.php
+        method: POST
+        body_format: json
+        body:
+          jsonrpc: "2.0"
+          method: user.login
+          params:
+            username: Admin
+            password: zabbix
+          id: 1
+      register: __molecule_login
+      until: __molecule_login.json.result is defined
+      retries: 60
+      delay: 5

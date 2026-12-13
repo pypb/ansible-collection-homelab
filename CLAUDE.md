@@ -51,6 +51,9 @@ migrated into `roles/`.
   - `routeros_config`: MikroTik RouterOS configuration in numbered steps merged from
     `routeros_config_steps_*` variables, with switch ports described once, SSH keys,
     an export and a device backup
+  - `zabbix_host_config`: registers a host in Zabbix through the API, with web and
+    TCP checks, tagged `managed-by: ansible`, removing the tagged checks no longer
+    listed, plus a `prune_hosts` entry point for tagged hosts no longer kept
 - Playbooks:
   - `site`: configures servers in phases (access, base, firewall, services,
     monitoring, backup), running each role where its `site_<role>` variable is
@@ -70,6 +73,8 @@ migrated into `roles/`.
   - filters `routeros_config_plan`, `routeros_config_ports` and
     `routeros_ssh_fingerprint` in `plugins/filter/routeros.py`, with their docs in
     `.yml` files beside it
+  - module `zabbix_api` in `plugins/modules/zabbix_api.py`: any Zabbix API call over
+    the `community.zabbix` httpapi connection
 
 Update these lists, and the matching sections of `README.md`, when content is
 added.
@@ -85,7 +90,7 @@ added.
 - Molecule: run `molecule test --scenario-name <name>` from `extensions/`, with
   `ANSIBLE_COLLECTIONS_PATH` covering this collection, `ansible.posix`,
   `community.docker`, `community.crypto` and `community.general`, and for the
-  `site` scenario `community.zabbix`. The `dns` scenario installs `powerdns.pdns`
+  `site` and `zabbix_host_config` scenarios `community.zabbix`. The `dns` scenario installs `powerdns.pdns`
   from git itself. The `routeros_config` scenario runs on
   localhost without a device.
   With Podman, also start the API socket and set `DOCKER_HOST`

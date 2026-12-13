@@ -1,0 +1,164 @@
+---
+- name: Verify the checks
+  hosts: web1.example.test
+  gather_facts: false
+  vars:
+    __verify_api: zabbix-api.example.test
+  tasks:
+    - name: Read the host
+      pypb.homelab.zabbix_api:
+        method: host.get
+        params:
+          output: [hostid, host, name, description]
+          filter:
+            host: [web1.example.test]
+          selectTags: [tag, value]
+          selectHostGroups: [name]
+      delegate_to: "{{ __verify_api }}"
+      register: __verify_host
+
+    - name: Read the web checks, items and triggers
+      pypb.homelab.zabbix_api:
+        method: "{{ item }}.get"
+        params:
+          output: extend
+          hostids: ["{{ __verify_host.result[0].hostid }}"]
+          selectSteps: "{{ 'extend' if item == 'httptest' else omit }}"
+          expandExpression: "{{ (item == 'trigger') or omit }}"
+      loop: [httptest, item, trigger]
+      delegate_to: "{{ __verify_api }}"
+      register: __verify_objects
+
+    - name: Check what the role made
+      ansible.builtin.assert:
+        that:
+          - __host.name == 'web1'
+          - __host.description == 'Web server'
+          - __host.hostgroups | map(attribute='name') == ['Linux servers']
+          - "{'tag': 'managed-by', 'value': 'ansible'} in __host.tags"
+          - "{'tag': 'role', 'value': 'web'} in __host.tags"
+          - __httptests | map(attribute='name') | sort == ['Front page', 'Login page']
+          - (__httptests | selectattr('name', '==', 'Login page') | first).steps[0].required == 'Zabbix'
+          - __items | map(attribute='key_') | sort == ['net.tcp.service[tcp,molecule-zabbix-db,5432]', 'net.tcp.service[tcp,molecule-zabbix-web,8080]']
+          - __triggers['Web check Login page failed'].priority == '4'
+          - __triggers['Web check Login page failed'].expression == 'min(/web1.example.test/web.test.fail[Login page],#2)>0'
+          - __triggers['TCP check Database failed'].expression == 'max(/web1.example.test/net.tcp.service[tcp,molecule-zabbix-db,5432],#3)=0'
+          - __triggers['TCP check HTTP failed'].priority == '3'
+        quiet: true
+      vars:
+        __host: "{{ __verify_host.result[0] }}"
+        __httptests: "{{ __verify_objects.results[0].result }}"
+        __items: "{{ __verify_objects.results[1].result | selectattr('type', '==', '3') }}"
+        __triggers: "{{ dict(__trigger_list | map(attribute='description') | zip(__trigger_list)) }}"
+        __trigger_list: "{{ __verify_objects.results[2].result }}"
+
+- name: Verify that checks Ansible no longer has are removed
+  hosts: web1.example.test
+  gather_facts: false
+  vars:
+    __verify_api: zabbix-api.example.test
+  tasks:
+    - name: Add a web check by hand, without the tag
+      community.zabbix.zabbix_httptest:
+        host_name: web1.example.test
+        name: By hand
+        params:
+          steps:
+            - name: By hand
+              url: http://molecule-zabbix-web:8080/
+      delegate_to: "{{ __verify_api }}"
+
+    - name: Run the role with one check of each kind left
+      ansible.builtin.include_role:
+        name: pypb.homelab.zabbix_host_config
+      vars:
+        zabbix_host_config_web_checks: "{{ hostvars[inventory_hostname].zabbix_host_config_web_checks[:1] }}"
+        zabbix_host_config_tcp_checks: "{{ hostvars[inventory_hostname].zabbix_host_config_tcp_checks[:1] }}"
+
+    - name: Read the web checks and simple checks
+      pypb.homelab.zabbix_api:
+        method: "{{ item.method }}"
+        params: "{{ item.params }}"
+      loop:
+        - method: httptest.get
+          params:
+            output: [name]
+            hostids: ["{{ __verify_hostid }}"]
+        - method: item.get
+          params:
+            output: [name]
+            hostids: ["{{ __verify_hostid }}"]
+            filter:
+              type: 3
+        - method: trigger.get
+          params:
+            output: [description]
+            hostids: ["{{ __verify_hostid }}"]
+      loop_control:
+        label: "{{ item.method }}"
+      vars:
+        __verify_hostid: "{{ __zabbix_host_config_host.result[0].hostid }}"
+      delegate_to: "{{ __verify_api }}"
+      register: __verify_after
+
+    - name: Check that only the dropped checks went
+      ansible.builtin.assert:
+        that:
+          - __verify_after.results[0].result | map(attribute='name') | sort == ['By hand', 'Front page']
+          - __verify_after.results[1].result | map(attribute='name') == ['TCP check HTTP']
+          - __verify_after.results[2].result | map(attribute='description') | sort == ['TCP check HTTP failed', 'Web check Front page failed']
+        quiet: true
+
+- name: Verify that hosts Ansible no longer has are removed
+  hosts: web1.example.test
+  gather_facts: false
+  vars:
+    __verify_api: zabbix-api.example.test
+  tasks:
+    - name: Add a host by hand, without the tag
+      community.zabbix.zabbix_host:
+        host_name: byhand.example.test
+        host_groups: [Linux servers]
+      delegate_to: "{{ __verify_api }}"
+
+    - name: Refuse to remove more hosts than allowed
+      block:
+        - name: Try to remove both managed hosts with a limit of one
+          ansible.builtin.include_role:
+            name: pypb.homelab.zabbix_host_config
+            tasks_from: prune_hosts
+          vars:
+            zabbix_host_config_prune_hosts_keep: [nothing.example.test]
+            zabbix_host_config_prune_hosts_max: 1
+
+        - name: Note that it went ahead
+          ansible.builtin.set_fact:
+            __verify_refused: false
+      rescue:
+        - name: Note that it refused
+          ansible.builtin.set_fact:
+            __verify_refused: true
+
+    - name: Remove the hosts that aren't kept
+      ansible.builtin.include_role:
+        name: pypb.homelab.zabbix_host_config
+        tasks_from: prune_hosts
+      vars:
+        zabbix_host_config_prune_hosts_keep: [web1.example.test]
+
+    - name: Read the hosts
+      pypb.homelab.zabbix_api:
+        method: host.get
+        params:
+          output: [host]
+          search:
+            host: example.test
+      delegate_to: "{{ __verify_api }}"
+      register: __verify_hosts
+
+    - name: Check that only old1 went
+      ansible.builtin.assert:
+        that:
+          - __verify_refused
+          - __verify_hosts.result | map(attribute='host') | sort == ['byhand.example.test', 'web1.example.test']
+        quiet: true
