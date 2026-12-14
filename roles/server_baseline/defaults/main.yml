@@ -50,20 +50,31 @@ server_baseline_ubuntu_mirror: ""
 # an existing 127.0.1.1 line in /etc/hosts. Not managed when empty.
 server_baseline_domain: ""
 
-# Nameservers for a static /etc/resolv.conf. Not managed when empty.
+# How the host resolves names: static, a static /etc/resolv.conf, or
+# systemd-resolved, with /etc/resolv.conf linked to its stub resolver.
+server_baseline_dns_resolver: static
+
+# Nameservers, for resolv.conf or systemd-resolved. With static, resolv.conf
+# isn't managed when this is empty.
 server_baseline_nameservers: []
 #  - 192.0.2.53
 #  - 192.0.2.54
 
-# Search domains for resolv.conf. Null means server_baseline_domain.
+# Search domains. Null means server_baseline_domain.
 server_baseline_dns_search:
 
-# Options for resolv.conf.
+# Other settings for the [Resolve] section of
+# /etc/systemd/resolved.conf.d/90-server-baseline.conf, with systemd-resolved.
+# DNS and Domains come from the nameservers and search domains.
+server_baseline_resolved: {}
+#  Cache: no-negative
+
+# Options for a static resolv.conf.
 server_baseline_resolv_options:
   - edns0
   - timeout:2
 
-# Make resolv.conf immutable, so that nothing else rewrites it.
+# Make a static resolv.conf immutable, so that nothing else rewrites it.
 server_baseline_resolv_conf_immutable: true
 
 # Settings for /etc/sysctl.d/<server_baseline_sysctl_file>.

@@ -53,6 +53,21 @@
                 + (['/etc/default/grub.d'] if __molecule_grub | bool else ['/boot/firmware'])
                 + (['/etc/initramfs-tools/conf.d'] if inventory_hostname == 'baseline-debian13' else []) }}"
 
+    # Ubuntu 26.04 moves to systemd-resolved, which removes them.
+    - name: Write the files of a static resolv.conf
+      ansible.builtin.copy:
+        content: "{{ item['content'] }}"
+        dest: "{{ item['dest'] }}"
+        mode: "0644"
+      loop:
+        - dest: /etc/NetworkManager/conf.d/dns.conf
+          content: "[main]\ndns=none\n"
+        - dest: /etc/dhcp/dhclient-enter-hooks.d/disable_resolvconf_update
+          content: "make_resolv_conf() { :; }\n"
+      loop_control:
+        label: "{{ item['dest'] }}"
+      when: inventory_hostname == 'baseline-ubuntu2604'
+
     - name: Write GRUB settings like a cloud image
       ansible.builtin.copy:
         content: "{{ item['content'] }}"

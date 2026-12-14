@@ -4,7 +4,7 @@ argument_specs:
     short_description: Basic configuration of a Debian or Ubuntu server.
     description:
       - Installs and purges packages, and optionally points Ubuntu at an archive mirror.
-      - Sets the host's domain name in /etc/hosts and /etc/mailname, and optionally writes a static, immutable resolv.conf.
+      - Sets the host's domain name in /etc/hosts and /etc/mailname, and optionally writes a static, immutable resolv.conf or sets up systemd-resolved.
       - Sets sysctl settings, the time zone, the sudo password timeout, vim's mouse, /tmp as tmpfs and Ubuntu's motd-news.
       - Sets journald settings, and optionally purges rsyslog and its log files.
       - Masks systemd units, and sets login.defs settings, coredump settings and the modes of files.
@@ -80,26 +80,41 @@ argument_specs:
           - DNS domain of the host, for C(/etc/mailname), the resolv.conf search domain and the C(127.0.1.1) line in C(/etc/hosts).
           - That line is only changed when it exists, since hosts such as Proxmox VE need their name to resolve to their real address.
           - Not managed when empty.
+      server_baseline_dns_resolver:
+        type: str
+        default: static
+        choices: [static, systemd-resolved]
+        description:
+          - How the host resolves names.
+          - C(static) writes C(/etc/resolv.conf) with the nameservers, when there are any.
+          - C(systemd-resolved) installs systemd-resolved, gives it the nameservers, and links C(/etc/resolv.conf) to its stub resolver.
       server_baseline_nameservers:
         type: list
         elements: str
         default: []
         description:
-          - Nameservers for a static C(/etc/resolv.conf). Not managed when empty.
-          - Stops NetworkManager and dhclient from writing the file, and purges resolvconf and openresolv.
+          - Nameservers, for a static C(/etc/resolv.conf) or for systemd-resolved. With C(static), not managed when empty.
+          - Purges resolvconf and openresolv. With C(static), also stops NetworkManager and dhclient from writing the file.
+          - With C(systemd-resolved), they take every domain, ahead of the nameservers of the network configuration.
       server_baseline_dns_search:
         type: list
         elements: str
-        description: Search domains for resolv.conf. When not set, C(server_baseline_domain).
+        description: Search domains. When not set, C(server_baseline_domain).
+      server_baseline_resolved:
+        type: dict
+        default: {}
+        description:
+          - Other settings for the C([Resolve]) section of systemd-resolved, such as C(Cache), with C(systemd-resolved).
+          - C(DNS) and C(Domains) come from the nameservers and search domains. Booleans become C(yes) and C(no).
       server_baseline_resolv_options:
         type: list
         elements: str
         default: [edns0, "timeout:2"]
-        description: Options for resolv.conf.
+        description: Options for a static resolv.conf.
       server_baseline_resolv_conf_immutable:
         type: bool
         default: true
-        description: Make resolv.conf immutable, so that nothing else rewrites it.
+        description: Make a static resolv.conf immutable, so that nothing else rewrites it.
       server_baseline_sysctl_file:
         type: str
         default: 90-server-baseline.conf

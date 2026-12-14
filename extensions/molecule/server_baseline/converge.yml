@@ -23,6 +23,11 @@
                                          | regex_findall('(?m)^nameserver\\s+(\\S+)') }}"
         # Overlay file systems have no file attributes.
         server_baseline_resolv_conf_immutable: false
+        # Ubuntu 26.04, linked to the stub resolver like a fresh install, moves
+        # to systemd-resolved. The others get a static resolv.conf.
+        server_baseline_dns_resolver: "{{ 'systemd-resolved' if inventory_hostname == 'baseline-ubuntu2604' else 'static' }}"
+        server_baseline_resolved:
+          Cache: no-negative
         server_baseline_journald_storage: volatile
         server_baseline_journald:
           ForwardToSyslog: false
