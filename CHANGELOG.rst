@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.19.0
+=======
+
+Minor Changes
+-------------
+
+- server_baseline - ``server_baseline_dns_resolver: systemd-resolved`` sets up systemd-resolved with the nameservers and search domains, and links ``/etc/resolv.conf`` to its stub resolver, undoing a static resolv.conf. ``server_baseline_resolved`` adds other settings, such as ``Cache``. The default, ``static``, writes resolv.conf as before.
+
 v0.18.0
 =======
 
