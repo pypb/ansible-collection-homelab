@@ -1,0 +1,82 @@
+---
+# Files the static mode writes. Without them, NetworkManager and dhclient hand
+# their DNS servers to systemd-resolved again.
+- name: Remove the NetworkManager and dhclient settings of a static resolv.conf
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/NetworkManager/conf.d/dns.conf
+    - /etc/dhcp/dhclient-enter-hooks.d/disable_resolvconf_update
+
+- name: Purge the packages that write resolv.conf
+  ansible.builtin.apt:
+    name:
+      - openresolv
+      - resolvconf
+    state: absent
+    purge: true
+
+- name: Read resolv.conf
+  ansible.builtin.stat:
+    path: /etc/resolv.conf
+    follow: false
+  register: __server_baseline_resolv
+
+# The static mode makes the file immutable. The package and the link both replace it.
+- name: Remove the immutable flag from resolv.conf
+  ansible.builtin.file:
+    path: /etc/resolv.conf
+    attributes: -i
+  when: "'immutable' in __server_baseline_resolv['stat']['attributes'] | default([])"
+
+- name: Install systemd-resolved
+  ansible.builtin.apt:
+    name: systemd-resolved
+  register: __server_baseline_resolved_install
+
+- name: Create the systemd-resolved configuration directory
+  ansible.builtin.file:
+    path: "{{ __server_baseline_resolved_dropin | dirname }}"
+    owner: root
+    group: root
+    mode: "0755"
+    state: directory
+  when: __server_baseline_resolved | length > 0
+
+- name: Write the systemd-resolved settings
+  ansible.builtin.template:
+    src: systemd-dropin.conf.j2
+    dest: "{{ __server_baseline_resolved_dropin }}"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    __server_baseline_dropin_section: Resolve
+    __server_baseline_dropin_settings: "{{ __server_baseline_resolved }}"
+  register: __server_baseline_resolved_settings
+  when: __server_baseline_resolved | length > 0
+
+- name: Remove the systemd-resolved settings
+  ansible.builtin.file:
+    path: "{{ __server_baseline_resolved_dropin }}"
+    state: absent
+  register: __server_baseline_resolved_settings_removed
+  when: __server_baseline_resolved | length == 0
+
+# Restarted here rather than by a handler, so that it has the new nameservers
+# before resolv.conf points at it.
+- name: Start systemd-resolved
+  ansible.builtin.systemd_service:
+    name: systemd-resolved
+    enabled: true
+    state: "{{ 'restarted' if __server_baseline_resolved_settings is changed
+               or __server_baseline_resolved_settings_removed is changed else 'started' }}"
+  when: not (ansible_check_mode and __server_baseline_resolved_install is changed)
+
+- name: Link resolv.conf to the systemd-resolved stub resolver
+  ansible.builtin.file:
+    src: ../run/systemd/resolve/stub-resolv.conf
+    dest: /etc/resolv.conf
+    state: link
+    force: true

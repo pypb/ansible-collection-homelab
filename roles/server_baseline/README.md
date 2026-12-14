@@ -8,7 +8,8 @@ the roles that give it a purpose:
 - Sets the host's domain name in `/etc/mailname`, and in the `127.0.1.1` line of
   `/etc/hosts` when there is one.
 - Optionally writes a static, immutable `/etc/resolv.conf`, and stops
-  NetworkManager, dhclient and resolvconf from rewriting it.
+  NetworkManager, dhclient and resolvconf from rewriting it, or sets up
+  systemd-resolved with the nameservers and links `/etc/resolv.conf` to it.
 - Sets sysctl settings, the time zone, the sudo password timeout, vim's mouse,
   `/tmp` as tmpfs on Debian and Ubuntu's motd-news.
 - Sets journald settings, and optionally purges rsyslog. See [Logging](#logging).
@@ -46,10 +47,12 @@ keep motd-news as it is.
 | `server_baseline_apt_clean` | `false` | Empty the package cache |
 | `server_baseline_ubuntu_mirror` | `""` | Mirror for `archive.ubuntu.com` and `security.ubuntu.com`. `ports.ubuntu.com` is left alone |
 | `server_baseline_domain` | `""` | The host's DNS domain, for `/etc/mailname`, the resolv.conf search domain and an existing `127.0.1.1` line in `/etc/hosts` |
-| `server_baseline_nameservers` | `[]` | Nameservers for a static resolv.conf. See [DNS](#dns) |
-| `server_baseline_dns_search` | The domain | Search domains for resolv.conf |
-| `server_baseline_resolv_options` | `[edns0, "timeout:2"]` | Options for resolv.conf |
-| `server_baseline_resolv_conf_immutable` | `true` | Make resolv.conf immutable |
+| `server_baseline_dns_resolver` | `static` | `static` resolv.conf or `systemd-resolved`. See [DNS](#dns) |
+| `server_baseline_nameservers` | `[]` | Nameservers, for resolv.conf or systemd-resolved |
+| `server_baseline_dns_search` | The domain | Search domains |
+| `server_baseline_resolved` | `{}` | Other systemd-resolved settings, such as `Cache: no-negative` |
+| `server_baseline_resolv_options` | `[edns0, "timeout:2"]` | Options for a static resolv.conf |
+| `server_baseline_resolv_conf_immutable` | `true` | Make a static resolv.conf immutable |
 | `server_baseline_sysctl_file` | `90-server-baseline.conf` | Name of the sysctl file in `/etc/sysctl.d` |
 | `server_baseline_sysctl` | No ICMP redirects | Sysctl settings |
 | `server_baseline_journald_storage` | `""` | Where journald keeps the journal: `volatile`, `persistent`, `auto` or `none`. See [Logging](#logging) |
@@ -115,10 +118,39 @@ and settings as they are.
 
 ## DNS
 
-With `server_baseline_nameservers` set, `/etc/resolv.conf` becomes a static file
-with those nameservers, the search domains and the options. On Ubuntu that
-replaces the link to systemd-resolved's stub resolver. systemd-resolved keeps
-running, but nothing uses it.
+`server_baseline_dns_resolver` picks one of two ways to resolve names.
+
+### systemd-resolved
+
+With `systemd-resolved`, the role installs systemd-resolved, writes
+`/etc/systemd/resolved.conf.d/90-server-baseline.conf` and links
+`/etc/resolv.conf` to `../run/systemd/resolve/stub-resolv.conf`, the stub
+resolver on 127.0.0.53. That is how Ubuntu comes, and how netplan, cloud-init
+and NetworkManager expect it.
+
+With `server_baseline_nameservers` set, they become the global `DNS`, and the
+search domains with `~.` the global `Domains`. `~.` routes every domain to these
+nameservers, ahead of those that netplan, DHCP or NetworkManager give an
+interface. Without nameservers, systemd-resolved uses those of the network
+configuration. `server_baseline_resolved` adds other `[Resolve]` settings, such
+as `Cache: no-negative`, which stops it caching names that don't exist, so that
+a new DNS record works at once. Booleans become `yes` and `no`. The file is
+removed when there are no settings. systemd-resolved restarts when it changes.
+
+It also undoes the static mode: it removes the immutable flag and the role's
+NetworkManager and dhclient files, and purges resolvconf and openresolv.
+
+Programs that read `/etc/resolv.conf` for their own use, such as Docker and k3s,
+see the loopback stub and take `/run/systemd/resolve/resolv.conf`, which lists
+the nameservers themselves, instead.
+
+### Static
+
+With `static`, the default, and `server_baseline_nameservers` set,
+`/etc/resolv.conf` becomes a static file with those nameservers, the search
+domains and the options. On Ubuntu that replaces the link to systemd-resolved's
+stub resolver. systemd-resolved keeps running, but nothing uses it. Use it on
+hosts that manage the file in their own way, such as Proxmox VE.
 
 So that the file stays as written, the role:
 
@@ -229,10 +261,10 @@ as `UUID=...`, for a host that does. Hosts without initramfs-tools are skipped.
 - **Check mode:** yes. Settings that need a package the run would install, such as
   the time zone and sudo, are skipped.
 - **Applied right away:** packages, sysctl settings, journald settings, the time
-  zone, resolv.conf and the other files.
+  zone, resolv.conf, systemd-resolved settings and the other files.
 - **Applied at the next boot:** `/tmp` as tmpfs, the kernel consoles, the GRUB
   settings and the resume device, for which the initramfs is updated.
-- **Replaced files:** resolv.conf, `/etc/mailname`, the sysctl file, the journald and coredump files, the GRUB file,
+- **Replaced files:** resolv.conf, `/etc/mailname`, the sysctl file, the systemd-resolved, journald and coredump files, the GRUB file,
   `/etc/initramfs-tools/conf.d/resume`, `/etc/sudoers.d/timeout`, `/etc/vim/vimrc.local`, and the motd and banner files
   that are set are replaced in full. Only the `127.0.1.1` line of `/etc/hosts` changes, and it's never added, since
   hosts such as Proxmox VE need their name to resolve to their real address.
