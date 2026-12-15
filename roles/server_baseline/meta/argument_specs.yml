@@ -4,6 +4,7 @@ argument_specs:
     short_description: Basic configuration of a Debian or Ubuntu server.
     description:
       - Installs and purges packages, and optionally points Ubuntu at an archive mirror.
+      - Optionally replaces the generic kernel with the virtual one on Ubuntu virtual machines.
       - Sets the host's domain name in /etc/hosts and /etc/mailname, and optionally writes a static, immutable resolv.conf or sets up systemd-resolved.
       - Sets sysctl settings, the time zone, the sudo password timeout, vim's mouse, /tmp as tmpfs and Ubuntu's motd-news.
       - Sets journald settings, and optionally purges rsyslog and its log files.
@@ -59,6 +60,15 @@ argument_specs:
         elements: str
         default: [fwupd, fwupd-signed, smartmontools, thermald, udisks2]
         description: Packages to purge on virtual machines and containers, which have no hardware to manage.
+      server_baseline_virtual_kernel:
+        type: bool
+        default: false
+        description:
+          - On virtual machines with Ubuntu 26.04 or later, replace the generic kernel metapackages with C(linux-image-virtual).
+          - It has the same kernel and modules, without the firmware, the microcode and the headers.
+          - Skipped in containers, on other releases and when the running kernel isn't a C(-generic) one.
+          - Also skipped on hosts with an HWE kernel metapackage, DKMS or prebuilt NVIDIA modules.
+          - The firmware and microcode are purged with O(server_baseline_autoremove).
       server_baseline_autoremove:
         type: bool
         default: false

@@ -1,12 +1,34 @@
 ---
 __server_baseline_required_facts:
   - distribution
+  - distribution_version
+  - kernel
   - os_family
   - virtualization_type
   - virtualization_role
 
 __server_baseline_ubuntu: "{{ ansible_facts['distribution'] == 'Ubuntu' }}"
 __server_baseline_lxc: "{{ ansible_facts['virtualization_type'] == 'lxc' }}"
+
+# Virtual machines, as opposed to containers, which run their host's kernel.
+__server_baseline_hypervisors: [kvm, VMware, virtualbox, xen, hyperv, RHEV, openstack, bhyve, parallels]
+
+__server_baseline_virtual_kernel: >-
+  {{ server_baseline_virtual_kernel | bool
+     and __server_baseline_ubuntu | bool
+     and ansible_facts['distribution_version'] is version('26.04', '>=')
+     and ansible_facts['virtualization_role'] == 'guest'
+     and ansible_facts['virtualization_type'] in __server_baseline_hypervisors
+     and ansible_facts['kernel'] is match('.*-generic$') }}
+
+# The kernel metapackages that linux-image-virtual replaces.
+__server_baseline_generic_kernel_packages:
+  - linux-generic
+  - linux-headers-generic
+  - linux-headers-virtual
+  - linux-image-extra-virtual
+  - linux-image-generic
+  - linux-virtual
 
 __server_baseline_install: >-
   {{ server_baseline_packages

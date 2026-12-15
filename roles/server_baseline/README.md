@@ -43,6 +43,7 @@ keep motd-news as it is.
 | `server_baseline_ubuntu_packages` | `[python3-debian, ssl-cert]` | Packages to install on Ubuntu |
 | `server_baseline_ubuntu_purged_packages` | Landscape, LXD stubs, multipath-tools, os-prober, Plymouth, pollinate, snapd, sosreport, ufw, Ubuntu Pro, update-notifier and other packages | Packages to purge on Ubuntu. Purging snapd removes every snap. Leave out snapd on hosts that use snaps, and multipath-tools on hosts that use multipathing |
 | `server_baseline_vm_purged_packages` | fwupd, smartmontools, thermald, udisks2 | Packages to purge on virtual machines and containers |
+| `server_baseline_virtual_kernel` | `false` | On virtual machines with Ubuntu 26.04 or later, replace the generic kernel with `linux-image-virtual`. See [Virtual kernel](#virtual-kernel) |
 | `server_baseline_autoremove` | `false` | Purge the packages nothing depends on any more |
 | `server_baseline_apt_clean` | `false` | Empty the package cache |
 | `server_baseline_ubuntu_mirror` | `""` | Mirror for `archive.ubuntu.com` and `security.ubuntu.com`. `ports.ubuntu.com` is left alone |
@@ -115,6 +116,33 @@ and settings as they are.
         server_baseline_grub_timeout: 5
         server_baseline_grub_terminals: [console, serial]
 ```
+
+## Virtual kernel
+
+On Ubuntu, `linux-image-virtual` depends on the same `-generic` kernel image and
+modules as `linux-image-generic`, which adds `linux-firmware` and the microcode;
+`linux-generic` and `linux-virtual` add the headers. A virtual machine needs none
+of those. On Ubuntu 26.04 the modules package also has zram, which 24.04's
+virtual kernel lacks, so the switch is limited to 26.04 and later.
+
+With `server_baseline_virtual_kernel: true`, the role installs
+`linux-image-virtual` and purges `linux-generic`, `linux-image-generic`,
+`linux-headers-generic`, `linux-virtual`, `linux-headers-virtual` and
+`linux-image-extra-virtual`. With `server_baseline_autoremove`, apt then purges
+the firmware, the microcode and the old headers. The headers of the running and
+newest kernels are protected from autoremove: purge them by hand once.
+
+The kernel itself doesn't change, so no reboot is needed. Nothing is done:
+
+- in containers, or on hosts that aren't virtual machines
+- on Debian, or Ubuntu before 26.04
+- when the running kernel isn't a `-generic` one, such as `-azure` or `-aws`
+- on hosts with an HWE kernel metapackage, with DKMS, which needs the headers, or
+  with Ubuntu's prebuilt NVIDIA modules for the generic kernel
+- when none of the generic metapackages is installed
+
+Before purging, the role simulates the purge with `apt-get --simulate`, and fails
+without purging anything if any other package would go with the metapackages.
 
 ## DNS
 

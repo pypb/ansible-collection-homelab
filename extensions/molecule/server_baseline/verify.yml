@@ -18,6 +18,7 @@
           - "'nano' not in ansible_facts['packages']"
           - "'rsyslog' not in ansible_facts['packages']"
           - "'python3-debian' in ansible_facts['packages'] or not __molecule_ubuntu | bool"
+          - "'linux-image-virtual' not in ansible_facts['packages']"
 
     # update-notifier-common is purged on Ubuntu, and the role's own hook takes
     # over marking updates, so cache_valid_time works.

@@ -42,6 +42,10 @@
     purge: true
   when: __server_baseline_purge | length > 0
 
+- name: Replace the generic kernel with the virtual one
+  ansible.builtin.include_tasks: kernel.yml
+  when: __server_baseline_virtual_kernel | bool
+
 - name: Remove packages that nothing depends on any more
   ansible.builtin.apt:
     autoremove: true

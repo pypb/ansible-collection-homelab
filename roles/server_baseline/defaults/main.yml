@@ -37,6 +37,14 @@ server_baseline_vm_purged_packages:
   - thermald
   - udisks2
 
+# On virtual machines with Ubuntu 26.04 or later, replace the generic kernel
+# metapackages with linux-image-virtual: the same kernel and modules, without the
+# firmware, the microcode and the headers. Skipped in containers, on other
+# releases and kernels, and on hosts with HWE kernels, DKMS or prebuilt NVIDIA
+# modules. With server_baseline_autoremove, the firmware and microcode are
+# purged as well.
+server_baseline_virtual_kernel: false
+
 # Remove the packages nothing depends on any more, and empty the package cache.
 server_baseline_autoremove: false
 server_baseline_apt_clean: false
