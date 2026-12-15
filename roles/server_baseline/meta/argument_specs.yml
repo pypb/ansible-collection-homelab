@@ -3,7 +3,7 @@ argument_specs:
   main:
     short_description: Basic configuration of a Debian or Ubuntu server.
     description:
-      - Installs and purges packages, and optionally points Ubuntu at an archive mirror.
+      - Installs and purges packages, installs or purges the manual pages and info, and optionally points Ubuntu at an archive mirror.
       - Optionally replaces the generic kernel with the virtual one on Ubuntu virtual machines.
       - Sets the host's domain name in /etc/hosts and /etc/mailname, and optionally writes a static, immutable resolv.conf or sets up systemd-resolved.
       - Sets sysctl settings, the time zone, the sudo password timeout, vim's mouse, /tmp as tmpfs and Ubuntu's motd-news.
@@ -78,6 +78,17 @@ argument_specs:
           - Packages to purge with O(server_baseline_virtual_kernel), also on hosts that run C(linux-image-virtual) already.
           - The default is the firmware, and the tracing tools (bpftrace, bpfcc, perf) that Ubuntu installs by default.
           - With O(server_baseline_autoremove), apt purges the packages they pulled in.
+      server_baseline_docs:
+        type: bool
+        default: false
+        description:
+          - Install the packages in O(server_baseline_docs_packages), the manual pages and the info reader.
+          - False purges them, with the packages that depend on them, such as C(manpages-dev).
+      server_baseline_docs_packages:
+        type: list
+        elements: str
+        default: [info, man-db, manpages]
+        description: Documentation packages that O(server_baseline_docs) installs or purges.
       server_baseline_autoremove:
         type: bool
         default: false

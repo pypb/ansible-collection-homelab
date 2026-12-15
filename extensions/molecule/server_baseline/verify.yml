@@ -17,6 +17,9 @@
           - "'sudo' in ansible_facts['packages']"
           - "'nano' not in ansible_facts['packages']"
           - "'rsyslog' not in ansible_facts['packages']"
+          - "'man-db' not in ansible_facts['packages']"
+          - "'manpages' not in ansible_facts['packages']"
+          - "'info' not in ansible_facts['packages']"
           - "'python3-debian' in ansible_facts['packages'] or not __molecule_ubuntu | bool"
           - "'linux-image-virtual' not in ansible_facts['packages']"
 

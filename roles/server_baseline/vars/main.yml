@@ -46,13 +46,15 @@ __server_baseline_install: >-
   {{ server_baseline_packages
      + (server_baseline_ubuntu_packages if __server_baseline_ubuntu | bool else [])
      + (['sudo'] if server_baseline_sudo_timestamp_timeout is not none else [])
-     + (['keyboard-configuration'] if __server_baseline_keyboard | bool else []) }}
+     + (['keyboard-configuration'] if __server_baseline_keyboard | bool else [])
+     + (server_baseline_docs_packages if server_baseline_docs | bool else []) }}
 
 __server_baseline_purge: >-
   {{ server_baseline_purged_packages
      + (server_baseline_ubuntu_purged_packages if __server_baseline_ubuntu | bool else [])
      + (server_baseline_vm_purged_packages if ansible_facts['virtualization_role'] == 'guest' else [])
-     + ([] if server_baseline_rsyslog | bool else ['rsyslog']) }}
+     + ([] if server_baseline_rsyslog | bool else ['rsyslog'])
+     + ([] if server_baseline_docs | bool else server_baseline_docs_packages) }}
 
 # In check mode, packages the run would install aren't there yet.
 __server_baseline_pending: "{{ ansible_check_mode and __server_baseline_install_result is changed }}"

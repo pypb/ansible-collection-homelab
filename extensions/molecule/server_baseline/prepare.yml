@@ -117,6 +117,11 @@
       ansible.builtin.apt:
         name: nano
 
+    # server_baseline_docs is false by default.
+    - name: Install documentation for the role to purge
+      ansible.builtin.apt:
+        name: [info, man-db, manpages]
+
     - name: Install rsyslog for the role to purge
       ansible.builtin.apt:
         name: rsyslog

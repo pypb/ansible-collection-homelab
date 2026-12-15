@@ -45,6 +45,8 @@ keep motd-news as it is.
 | `server_baseline_vm_purged_packages` | fwupd, smartmontools, thermald, udisks2 | Packages to purge on virtual machines and containers |
 | `server_baseline_virtual_kernel` | `false` | On virtual machines with Ubuntu 26.04 or later, replace the generic kernel with `linux-image-virtual`. See [Virtual kernel](#virtual-kernel) |
 | `server_baseline_virtual_kernel_purged_packages` | linux-firmware, linux-perf, linux-tools-common, ubuntu-kernel-accessories | Packages to purge with `server_baseline_virtual_kernel`, also on hosts that run `linux-image-virtual` already |
+| `server_baseline_docs` | `false` | Install the manual pages and the info reader. `false` purges them, with the packages that depend on them, such as `manpages-dev` |
+| `server_baseline_docs_packages` | `[info, man-db, manpages]` | Documentation packages that `server_baseline_docs` installs or purges |
 | `server_baseline_autoremove` | `false` | Purge the packages nothing depends on any more |
 | `server_baseline_apt_clean` | `false` | Empty the package cache |
 | `server_baseline_ubuntu_mirror` | `""` | Mirror for `archive.ubuntu.com` and `security.ubuntu.com`. `ports.ubuntu.com` is left alone |

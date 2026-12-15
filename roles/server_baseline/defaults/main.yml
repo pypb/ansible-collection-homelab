@@ -55,6 +55,14 @@ server_baseline_virtual_kernel_purged_packages:
   - linux-tools-common
   - ubuntu-kernel-accessories
 
+# Install the documentation readers and pages: man and the manual pages, and the
+# info reader. False purges them, so that man and info are gone.
+server_baseline_docs: false
+server_baseline_docs_packages:
+  - info
+  - man-db
+  - manpages
+
 # Remove the packages nothing depends on any more, and empty the package cache.
 server_baseline_autoremove: false
 server_baseline_apt_clean: false
