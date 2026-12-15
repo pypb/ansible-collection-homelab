@@ -44,6 +44,7 @@ keep motd-news as it is.
 | `server_baseline_ubuntu_purged_packages` | Landscape, LXD stubs, multipath-tools, os-prober, Plymouth, pollinate, snapd, sosreport, ufw, Ubuntu Pro, update-notifier and other packages | Packages to purge on Ubuntu. Purging snapd removes every snap. Leave out snapd on hosts that use snaps, and multipath-tools on hosts that use multipathing |
 | `server_baseline_vm_purged_packages` | fwupd, smartmontools, thermald, udisks2 | Packages to purge on virtual machines and containers |
 | `server_baseline_virtual_kernel` | `false` | On virtual machines with Ubuntu 26.04 or later, replace the generic kernel with `linux-image-virtual`. See [Virtual kernel](#virtual-kernel) |
+| `server_baseline_virtual_kernel_purged_packages` | linux-firmware, linux-perf, linux-tools-common, ubuntu-kernel-accessories | Packages to purge with `server_baseline_virtual_kernel`, also on hosts that run `linux-image-virtual` already |
 | `server_baseline_autoremove` | `false` | Purge the packages nothing depends on any more |
 | `server_baseline_apt_clean` | `false` | Empty the package cache |
 | `server_baseline_ubuntu_mirror` | `""` | Mirror for `archive.ubuntu.com` and `security.ubuntu.com`. `ports.ubuntu.com` is left alone |
@@ -128,8 +129,14 @@ virtual kernel lacks, so the switch is limited to 26.04 and later.
 With `server_baseline_virtual_kernel: true`, the role installs
 `linux-image-virtual` and purges `linux-generic`, `linux-image-generic`,
 `linux-headers-generic`, `linux-virtual`, `linux-headers-virtual` and
-`linux-image-extra-virtual`. With `server_baseline_autoremove`, apt then purges
-the firmware, the microcode and the old headers. The headers of the running and
+`linux-image-extra-virtual`, with the packages in
+`server_baseline_virtual_kernel_purged_packages`: by default `linux-firmware`
+and the tracing tools that Ubuntu installs by default (`ubuntu-kernel-accessories`,
+`linux-tools-common`, `linux-perf`). Those are also purged on hosts that run
+`linux-image-virtual` already, such as ones upgraded from an earlier release, where
+autoremove leaves them since they're installed by hand or by a metapackage. With
+`server_baseline_autoremove`, apt then purges the split firmware packages, the
+microcode, the tools they pulled in and the old headers. The headers of the running and
 newest kernels are protected from autoremove: purge them by hand once.
 
 The kernel itself doesn't change, so no reboot is needed. Nothing is done:
@@ -139,10 +146,11 @@ The kernel itself doesn't change, so no reboot is needed. Nothing is done:
 - when the running kernel isn't a `-generic` one, such as `-azure` or `-aws`
 - on hosts with an HWE kernel metapackage, with DKMS, which needs the headers, or
   with Ubuntu's prebuilt NVIDIA modules for the generic kernel
-- when none of the generic metapackages is installed
+- when neither the generic metapackages nor `linux-image-virtual` is installed
 
 Before purging, the role simulates the purge with `apt-get --simulate`, and fails
-without purging anything if any other package would go with the metapackages.
+without purging anything if any other package would go with them, apart from the
+`linux-firmware-*` and `linux-tools-*` packages that depend on them.
 
 ## DNS
 

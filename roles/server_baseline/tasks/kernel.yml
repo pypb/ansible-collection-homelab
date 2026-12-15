@@ -4,17 +4,26 @@
 # needs, zram included. linux-image-generic adds the firmware and microcode, and
 # linux-generic and linux-virtual the headers. The kernel's own packages depend
 # on the zfs and v4l2loopback module packages, so those stay.
+#
+# Hosts that run linux-image-virtual already, such as ones upgraded from an
+# earlier release, may still have the firmware and other packages that a virtual
+# machine doesn't need: server_baseline_virtual_kernel_purged_packages.
 - name: Read the installed packages
   ansible.builtin.package_facts:
 
 - name: Switch to linux-image-virtual
   vars:
     __server_baseline_installed: "{{ ansible_facts['packages'].keys() | list }}"
-    __server_baseline_kernel_purge: "{{ __server_baseline_generic_kernel_packages | intersect(__server_baseline_installed) }}"
-  # HWE kernels follow a newer series than linux-image-virtual, DKMS needs the
-  # headers, and Ubuntu's prebuilt NVIDIA modules follow the generic flavour.
+    __server_baseline_generic_installed: "{{ __server_baseline_generic_kernel_packages | intersect(__server_baseline_installed) }}"
+    __server_baseline_kernel_purge: >-
+      {{ (__server_baseline_generic_kernel_packages + server_baseline_virtual_kernel_purged_packages)
+         | intersect(__server_baseline_installed) }}
+  # Only hosts on the generic or the virtual kernel metapackages. HWE kernels
+  # follow a newer series than linux-image-virtual, DKMS needs the headers, and
+  # Ubuntu's prebuilt NVIDIA modules follow the generic flavour.
   when:
     - __server_baseline_kernel_purge | length > 0
+    - __server_baseline_generic_installed | length > 0 or 'linux-image-virtual' in __server_baseline_installed
     - __server_baseline_installed | select('match', '^linux-.*-hwe-') | length == 0
     - __server_baseline_installed | select('match', '^linux-modules-nvidia-.*-generic$') | length == 0
     - "'dkms' not in __server_baseline_installed"
@@ -26,29 +35,34 @@
         update_cache: true
         cache_valid_time: 3600
 
-    - name: Find what purging the generic kernel metapackages would remove
+    - name: Find what purging the packages would remove
       ansible.builtin.command:
         argv: "{{ ['apt-get', '--simulate', 'purge'] + __server_baseline_kernel_purge }}"
       register: __server_baseline_kernel_simulation
       changed_when: false
       check_mode: false
 
-    # Anything else depends on a metapackage, and would go with it.
-    - name: Check that only the metapackages would be removed
+    # Anything else depends on one of them, and would go with it.
+    - name: Check that only the expected packages would be removed
       vars:
         __server_baseline_kernel_removed: >-
           {{ __server_baseline_kernel_simulation['stdout_lines']
              | select('match', '^(Purg|Remv) ')
              | map('regex_replace', '^\S+ (\S+).*$', '\1') | list }}
+        __server_baseline_kernel_unexpected: >-
+          {{ __server_baseline_kernel_removed
+             | difference(__server_baseline_kernel_purge)
+             | reject('match', __server_baseline_virtual_kernel_dependents) | list }}
       ansible.builtin.assert:
-        that: __server_baseline_kernel_removed | difference(__server_baseline_generic_kernel_packages) | length == 0
+        that: __server_baseline_kernel_unexpected | length == 0
         fail_msg: >-
           Purging {{ __server_baseline_kernel_purge | join(', ') }} would also remove
-          {{ __server_baseline_kernel_removed | difference(__server_baseline_generic_kernel_packages) | join(', ') }}.
-          Nothing was purged. Set server_baseline_virtual_kernel to false for this host.
+          {{ __server_baseline_kernel_unexpected | join(', ') }}. Nothing was purged.
+          Take the package they depend on out of server_baseline_virtual_kernel_purged_packages,
+          or set server_baseline_virtual_kernel to false for this host.
         quiet: true
 
-    - name: Purge the generic kernel metapackages
+    - name: Purge the generic kernel metapackages and the other packages
       ansible.builtin.apt:
         name: "{{ __server_baseline_kernel_purge }}"
         state: absent

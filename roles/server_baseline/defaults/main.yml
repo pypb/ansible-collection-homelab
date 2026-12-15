@@ -45,6 +45,16 @@ server_baseline_vm_purged_packages:
 # purged as well.
 server_baseline_virtual_kernel: false
 
+# Purged with the switch, and on hosts that run linux-image-virtual already, such
+# as ones upgraded from an earlier release: the firmware, and the tracing tools
+# (bpftrace, bpfcc, perf) that Ubuntu installs by default. With
+# server_baseline_autoremove, apt purges the packages they pulled in.
+server_baseline_virtual_kernel_purged_packages:
+  - linux-firmware
+  - linux-perf
+  - linux-tools-common
+  - ubuntu-kernel-accessories
+
 # Remove the packages nothing depends on any more, and empty the package cache.
 server_baseline_autoremove: false
 server_baseline_apt_clean: false
