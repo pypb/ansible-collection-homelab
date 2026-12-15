@@ -34,10 +34,19 @@ __server_baseline_generic_kernel_packages:
 # with it: the split firmware and the kernel-specific tools.
 __server_baseline_virtual_kernel_dependents: '^linux-(firmware|tools)-'
 
+# Containers, which have no console of their own.
+__server_baseline_container: >-
+  {{ ansible_facts['virtualization_role'] == 'guest'
+     and ansible_facts['virtualization_type'] not in __server_baseline_hypervisors }}
+
+__server_baseline_keyboard: >-
+  {{ server_baseline_keyboard_layout | length > 0 and not __server_baseline_lxc | bool }}
+
 __server_baseline_install: >-
   {{ server_baseline_packages
      + (server_baseline_ubuntu_packages if __server_baseline_ubuntu | bool else [])
-     + (['sudo'] if server_baseline_sudo_timestamp_timeout is not none else []) }}
+     + (['sudo'] if server_baseline_sudo_timestamp_timeout is not none else [])
+     + (['keyboard-configuration'] if __server_baseline_keyboard | bool else []) }}
 
 __server_baseline_purge: >-
   {{ server_baseline_purged_packages

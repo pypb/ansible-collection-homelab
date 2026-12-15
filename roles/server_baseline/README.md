@@ -72,6 +72,8 @@ keep motd-news as it is.
 | `server_baseline_motd` | Not set | Contents of `/etc/motd` |
 | `server_baseline_issue` | Not set | Contents of `/etc/issue`, shown before console logins |
 | `server_baseline_issue_net` | Not set | Contents of `/etc/issue.net`, which sshd can show as its banner |
+| `server_baseline_keyboard_layout` | `""` | Console keyboard layout, such as `se`, in `/etc/default/keyboard`. Not managed when empty. See [Keyboard](#keyboard) |
+| `server_baseline_keyboard_variant` | `""` | Variant of the layout, such as `nodeadkeys`. Empty for the layout's default |
 | `server_baseline_kernel_consoles` | `[]` | Kernel consoles. The last one gets systemd's status |
 | `server_baseline_grub_timeout` | Not set | Seconds GRUB shows its menu for |
 | `server_baseline_grub_terminals` | `[]` | GRUB terminals, such as `[console, serial]` |
@@ -246,6 +248,18 @@ These settings close off a few easy ways in, and none of them is on by default.
   exists, such as `0700` for `/root` and the cron directories. Paths that don't
   exist are skipped, so one list fits hosts with and without cron.
 
+## Keyboard
+
+With `server_baseline_keyboard_layout: se`, the role installs
+keyboard-configuration and sets `XKBLAYOUT` and `XKBVARIANT` in
+`/etc/default/keyboard`, leaving its other settings alone. That file is where
+Debian and Ubuntu keep the console keymap: keyboard-configuration keeps it
+across upgrades, and setupcon and `localectl` read it. The role then restarts
+`keyboard-setup.service` to load the keymap on the consoles right away.
+
+LXC containers are skipped. Other containers get the file, but have no console to
+load it into.
+
 ## Consoles and boot menu
 
 The kernel writes its messages to every console on its command line, but
@@ -297,7 +311,7 @@ as `UUID=...`, for a host that does. Hosts without initramfs-tools are skipped.
 - **Check mode:** yes. Settings that need a package the run would install, such as
   the time zone and sudo, are skipped.
 - **Applied right away:** packages, sysctl settings, journald settings, the time
-  zone, resolv.conf, systemd-resolved settings and the other files.
+  zone, the console keyboard layout, resolv.conf, systemd-resolved settings and the other files.
 - **Applied at the next boot:** `/tmp` as tmpfs, the kernel consoles, the GRUB
   settings and the resume device, for which the initramfs is updated.
 - **Replaced files:** resolv.conf, `/etc/mailname`, the sysctl file, the systemd-resolved, journald and coredump files, the GRUB file,

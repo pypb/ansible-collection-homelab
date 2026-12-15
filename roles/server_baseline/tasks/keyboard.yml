@@ -1,0 +1,18 @@
+---
+# keyboard-configuration keeps the settings in this file across upgrades and
+# reconfiguring, and setupcon and systemd-localed read them from it.
+- name: Set the keyboard layout and variant
+  ansible.builtin.lineinfile:
+    path: /etc/default/keyboard
+    regexp: "^{{ item.key }}="
+    line: '{{ item.key }}="{{ item.value }}"'
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - {key: XKBLAYOUT, value: "{{ server_baseline_keyboard_layout }}"}
+    - {key: XKBVARIANT, value: "{{ server_baseline_keyboard_variant }}"}
+  loop_control:
+    label: "{{ item.key }}"
+  notify: Apply the baseline keyboard layout

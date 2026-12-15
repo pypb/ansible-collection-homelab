@@ -60,6 +60,8 @@
         server_baseline_motd: ""
         server_baseline_issue: "Authorised use only.\n"
         server_baseline_issue_net: "Authorised use only.\n"
+        server_baseline_keyboard_layout: se
+        server_baseline_keyboard_variant: nodeadkeys
         server_baseline_kernel_consoles: [ttyS0, tty1]
         server_baseline_grub_timeout: 5
         server_baseline_grub_terminals: [console, serial]
