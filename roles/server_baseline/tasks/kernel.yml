@@ -1,0 +1,55 @@
+---
+# linux-image-virtual depends on the same -generic kernel image as
+# linux-image-generic, whose modules package holds everything a virtual machine
+# needs, zram included. linux-image-generic adds the firmware and microcode, and
+# linux-generic and linux-virtual the headers. The kernel's own packages depend
+# on the zfs and v4l2loopback module packages, so those stay.
+- name: Read the installed packages
+  ansible.builtin.package_facts:
+
+- name: Switch to linux-image-virtual
+  vars:
+    __server_baseline_installed: "{{ ansible_facts['packages'].keys() | list }}"
+    __server_baseline_kernel_purge: "{{ __server_baseline_generic_kernel_packages | intersect(__server_baseline_installed) }}"
+  # HWE kernels follow a newer series than linux-image-virtual, DKMS needs the
+  # headers, and Ubuntu's prebuilt NVIDIA modules follow the generic flavour.
+  when:
+    - __server_baseline_kernel_purge | length > 0
+    - __server_baseline_installed | select('match', '^linux-.*-hwe-') | length == 0
+    - __server_baseline_installed | select('match', '^linux-modules-nvidia-.*-generic$') | length == 0
+    - "'dkms' not in __server_baseline_installed"
+  block:
+    - name: Install linux-image-virtual
+      ansible.builtin.apt:
+        name: linux-image-virtual
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Find what purging the generic kernel metapackages would remove
+      ansible.builtin.command:
+        argv: "{{ ['apt-get', '--simulate', 'purge'] + __server_baseline_kernel_purge }}"
+      register: __server_baseline_kernel_simulation
+      changed_when: false
+      check_mode: false
+
+    # Anything else depends on a metapackage, and would go with it.
+    - name: Check that only the metapackages would be removed
+      vars:
+        __server_baseline_kernel_removed: >-
+          {{ __server_baseline_kernel_simulation['stdout_lines']
+             | select('match', '^(Purg|Remv) ')
+             | map('regex_replace', '^\S+ (\S+).*$', '\1') | list }}
+      ansible.builtin.assert:
+        that: __server_baseline_kernel_removed | difference(__server_baseline_generic_kernel_packages) | length == 0
+        fail_msg: >-
+          Purging {{ __server_baseline_kernel_purge | join(', ') }} would also remove
+          {{ __server_baseline_kernel_removed | difference(__server_baseline_generic_kernel_packages) | join(', ') }}.
+          Nothing was purged. Set server_baseline_virtual_kernel to false for this host.
+        quiet: true
+
+    - name: Purge the generic kernel metapackages
+      ansible.builtin.apt:
+        name: "{{ __server_baseline_kernel_purge }}"
+        state: absent
+        purge: true
