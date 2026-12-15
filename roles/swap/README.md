@@ -118,6 +118,9 @@ every boot.
   encrypted swap that's already in use keeps its size until the next boot.
   Turning swap off stops it right away. Removed sysctl settings stay until the
   next boot.
+- **Boot:** the encrypted swap is `nofail` in crypttab and fstab, with a 30-second
+  device timeout, so if it's missing or slow the host boots without it rather
+  than waiting.
 - **Containers:** only the files are written, since a container can't set up
   swap, and shares its host's sysctl settings.
 - **Kernels installed later:** a kernel without the module boots without zram

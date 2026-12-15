@@ -26,8 +26,8 @@
     - name: Check the swap files
       ansible.builtin.assert:
         that:
-          - __fstab == ['/dev/mapper/cryptswap none swap defaults,pri=10 0 0']
-          - "'cryptswap /var/swap.crypt /dev/urandom swap,plain,cipher=aes-xts-plain64,size=512' in __crypttab"
+          - __fstab == ['/dev/mapper/cryptswap none swap defaults,nofail,x-systemd.device-timeout=30s,pri=10 0 0']
+          - "'cryptswap /var/swap.crypt /dev/urandom swap,plain,cipher=aes-xts-plain64,size=512,nofail' in __crypttab"
           - __zram[1:] == ['[zram0]', 'compression-algorithm = zstd', 'options = discard', 'swap-priority = 100', 'zram-size = min(ram / 4, 2048)']
           - __sysctl[1:] == __molecule_sysctl
           - __molecule_crypt_file['stat']['size'] == 16 * 1024 * 1024
