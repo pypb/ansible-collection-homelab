@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.22.1
+=======
+
+Bugfixes
+--------
+
+- swap - the encrypted swap is ``nofail`` in ``/etc/crypttab`` and ``/etc/fstab``, with ``x-systemd.device-timeout=30s``, so that a missing or slow swap device no longer holds up the boot indefinitely. Existing lines are updated.
+
 v0.22.0
 =======
 
