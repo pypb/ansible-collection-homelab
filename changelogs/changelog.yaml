@@ -170,6 +170,16 @@ releases:
     fragments:
     - server_baseline_virtual_kernel_purge.yml
     release_date: '2026-12-15'
+  0.22.0:
+    changes:
+      minor_changes:
+      - server_baseline - ``server_baseline_keyboard_layout`` and ``server_baseline_keyboard_variant``
+        set the console keyboard layout in ``/etc/default/keyboard``, such as ``se``,
+        and apply it right away by restarting ``keyboard-setup.service``. Not managed
+        when the layout is empty.
+    fragments:
+    - server_baseline_keyboard.yml
+    release_date: '2026-12-15'
   0.3.0:
     changes:
       breaking_changes:

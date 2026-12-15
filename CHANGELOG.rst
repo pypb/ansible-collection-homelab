@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.22.0
+=======
+
+Minor Changes
+-------------
+
+- server_baseline - ``server_baseline_keyboard_layout`` and ``server_baseline_keyboard_variant`` set the console keyboard layout in ``/etc/default/keyboard``, such as ``se``, and apply it right away by restarting ``keyboard-setup.service``. Not managed when the layout is empty.
+
 v0.21.0
 =======
 
