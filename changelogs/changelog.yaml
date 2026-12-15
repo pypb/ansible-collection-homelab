@@ -148,6 +148,18 @@ releases:
     - add_restic_content.yml
     - add_smtp_client_role.yml
     release_date: '2026-11-06'
+  0.20.0:
+    changes:
+      minor_changes:
+      - 'server_baseline - ``server_baseline_virtual_kernel: true`` replaces the generic
+        kernel metapackages with ``linux-image-virtual`` on virtual machines with
+        Ubuntu 26.04 or later, dropping the firmware, the microcode and the headers.
+        Containers, other releases and kernels, and hosts with HWE kernels, DKMS or
+        prebuilt NVIDIA modules are skipped, and nothing is purged if a simulated
+        purge would remove any other package.'
+    fragments:
+    - server_baseline_virtual_kernel.yml
+    release_date: '2026-12-15'
   0.3.0:
     changes:
       breaking_changes:

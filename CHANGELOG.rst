@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.20.0
+=======
+
+Minor Changes
+-------------
+
+- server_baseline - ``server_baseline_virtual_kernel: true`` replaces the generic kernel metapackages with ``linux-image-virtual`` on virtual machines with Ubuntu 26.04 or later, dropping the firmware, the microcode and the headers. Containers, other releases and kernels, and hosts with HWE kernels, DKMS or prebuilt NVIDIA modules are skipped, and nothing is purged if a simulated purge would remove any other package.
+
 v0.19.0
 =======
 
