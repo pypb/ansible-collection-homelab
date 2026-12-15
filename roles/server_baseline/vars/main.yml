@@ -30,6 +30,10 @@ __server_baseline_generic_kernel_packages:
   - linux-image-generic
   - linux-virtual
 
+# Packages that purging server_baseline_virtual_kernel_purged_packages may take
+# with it: the split firmware and the kernel-specific tools.
+__server_baseline_virtual_kernel_dependents: '^linux-(firmware|tools)-'
+
 __server_baseline_install: >-
   {{ server_baseline_packages
      + (server_baseline_ubuntu_packages if __server_baseline_ubuntu | bool else [])
