@@ -180,6 +180,15 @@ releases:
     fragments:
     - server_baseline_keyboard.yml
     release_date: '2026-12-15'
+  0.22.1:
+    changes:
+      bugfixes:
+      - swap - the encrypted swap is ``nofail`` in ``/etc/crypttab`` and ``/etc/fstab``,
+        with ``x-systemd.device-timeout=30s``, so that a missing or slow swap device
+        no longer holds up the boot indefinitely. Existing lines are updated.
+    fragments:
+    - swap_encrypted_nofail.yml
+    release_date: '2026-12-15'
   0.3.0:
     changes:
       breaking_changes:
