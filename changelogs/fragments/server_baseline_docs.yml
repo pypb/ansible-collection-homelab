@@ -1,8 +1,0 @@
----
-breaking_changes:
-  - >-
-    server_baseline - the new ``server_baseline_docs`` is ``false`` by default, and
-    purges the packages in ``server_baseline_docs_packages`` (``info``, ``man-db``
-    and ``manpages``), with the packages that depend on them, such as
-    ``manpages-dev``. Set it to ``true`` to install them instead, and keep ``man``
-    and ``info`` on a host.

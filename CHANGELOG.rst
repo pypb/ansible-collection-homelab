@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.23.0
+=======
+
+Breaking Changes / Porting Guide
+--------------------------------
+
+- server_baseline - the new ``server_baseline_docs`` is ``false`` by default, and purges the packages in ``server_baseline_docs_packages`` (``info``, ``man-db`` and ``manpages``), with the packages that depend on them, such as ``manpages-dev``. Set it to ``true`` to install them instead, and keep ``man`` and ``info`` on a host.
+
 v0.22.1
 =======
 
