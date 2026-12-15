@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.21.0
+=======
+
+Minor Changes
+-------------
+
+- server_baseline - ``server_baseline_virtual_kernel`` also purges ``server_baseline_virtual_kernel_purged_packages``, by default ``linux-firmware`` and the tracing tools (``ubuntu-kernel-accessories``, ``linux-tools-common``, ``linux-perf``), and does so on hosts that run ``linux-image-virtual`` already, such as ones upgraded from an earlier release.
+
 v0.20.0
 =======
 
