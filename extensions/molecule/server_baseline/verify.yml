@@ -238,6 +238,16 @@
         that: __molecule_tmp['stdout'] in ['enabled', 'static', 'generated']
       when: not __molecule_ubuntu | bool
 
+    - name: Read the keyboard settings
+      ansible.builtin.command:
+        argv: [grep, -E, '^XKB(LAYOUT|VARIANT)=', /etc/default/keyboard]
+      register: __molecule_keyboard
+      changed_when: false
+
+    - name: Check the keyboard settings
+      ansible.builtin.assert:
+        that: __molecule_keyboard['stdout_lines'] | sort == ['XKBLAYOUT="se"', 'XKBVARIANT="nodeadkeys"']
+
     - name: Read the motd-news setting
       ansible.builtin.command:
         argv: [grep, -x, ENABLED=0, /etc/default/motd-news]

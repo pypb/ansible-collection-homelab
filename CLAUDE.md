@@ -21,8 +21,8 @@ migrated into `roles/`.
   - `ocfs2`: sets up the OCFS2 cluster file system with o2cb, and its mounts
   - `iscsi_initiator`: sets up open-iscsi and logs in to targets, with optional multipathd
   - `server_baseline`: basic configuration of a Debian or Ubuntu server, including
-    resolv.conf or systemd-resolved, journald, motd, the virtual kernel on Ubuntu VMs
-    and the kernel consoles and GRUB menu
+    resolv.conf or systemd-resolved, journald, motd, the virtual kernel on Ubuntu VMs,
+    the console keyboard layout and the kernel consoles and GRUB menu
   - `server_hardening`: opt-in hardening beyond the baseline: sysctl, blocked
     kernel modules, masked services, purged packages, wifi and bluetooth
   - `swap`: zram swap with systemd-zram-generator, and encrypted swap in a file

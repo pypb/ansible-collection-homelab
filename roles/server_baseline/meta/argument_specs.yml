@@ -10,6 +10,7 @@ argument_specs:
       - Sets journald settings, and optionally purges rsyslog and its log files.
       - Masks systemd units, and sets login.defs settings, coredump settings and the modes of files.
       - Writes the message of the day and the login banners.
+      - Sets the console keyboard layout.
       - Sets the kernel consoles and the GRUB menu, or the consoles on a Raspberry Pi's kernel command line.
     author:
       - pypb
@@ -238,6 +239,17 @@ argument_specs:
       server_baseline_issue_net:
         type: str
         description: Contents of C(/etc/issue.net), which sshd can show as its banner. Not managed when not set.
+      server_baseline_keyboard_layout:
+        type: str
+        default: ""
+        description:
+          - XKB keyboard layout of the console, such as C(se), in C(/etc/default/keyboard). Installs keyboard-configuration.
+          - Applied right away by restarting C(keyboard-setup.service), except in containers. Skipped in LXC containers.
+          - Not managed when empty.
+      server_baseline_keyboard_variant:
+        type: str
+        default: ""
+        description: XKB variant of the layout, such as C(nodeadkeys). Empty for the layout's default.
       server_baseline_kernel_consoles:
         type: list
         elements: str

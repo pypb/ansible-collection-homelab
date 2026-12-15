@@ -10,6 +10,13 @@
     name: systemd-journald
     state: restarted
 
+# Containers have no console to load the keymap into.
+- name: Apply the baseline keyboard layout
+  ansible.builtin.systemd_service:
+    name: keyboard-setup.service
+    state: restarted
+  when: not __server_baseline_container | bool
+
 - name: Update the initramfs for the baseline resume device
   ansible.builtin.command:
     argv: [update-initramfs, -u]

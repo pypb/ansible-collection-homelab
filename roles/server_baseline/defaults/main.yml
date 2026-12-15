@@ -168,6 +168,11 @@ server_baseline_motd:
 server_baseline_issue:
 server_baseline_issue_net:
 
+# Keyboard layout and variant of the console, such as se and nodeadkeys, in
+# /etc/default/keyboard. Not managed when the layout is empty.
+server_baseline_keyboard_layout: ""
+server_baseline_keyboard_variant: ""
+
 # Kernel consoles, for example [ttyS0, tty1]. The kernel writes its messages to
 # all of them. /dev/console, and with it systemd's status, is the last one.
 # Not managed when empty.
