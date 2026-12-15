@@ -27,7 +27,10 @@ __swap_sysctl: >-
   {{ (swap_zram_sysctl if swap_zram_enabled | bool else {}) | combine(swap_sysctl) }}
 
 __swap_encrypted_device: "/dev/mapper/{{ swap_encrypted_name }}"
-__swap_encrypted_options: "swap,plain,cipher={{ swap_encrypted_cipher }},size={{ swap_encrypted_key_size }}"
+# nofail, here and in fstab, so that a missing or slow swap device never holds up
+# or fails the boot. The timeout limits how long the swap waits for the device.
+__swap_encrypted_options: "swap,plain,cipher={{ swap_encrypted_cipher }},size={{ swap_encrypted_key_size }},nofail"
+__swap_encrypted_fstab_options: "defaults,nofail,x-systemd.device-timeout=30s,pri={{ swap_encrypted_priority }}"
 
 # Ubuntu 24.04 has systemd-cryptsetup in the systemd package.
 __swap_cryptsetup_packages: "{{ [] if ansible_facts['distribution_release'] == 'noble' else ['systemd-cryptsetup'] }}"
