@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.24.2
+=======
+
+Bugfixes
+--------
+
+- server_baseline - purging the kernel tools no longer fails on hosts with another kernel flavour, such as a Raspberry Pi: the guarded purge also lets ``linux-raspi-tools-*`` and the other flavours' tools packages go with ``linux-tools-common``.
+
 v0.24.1
 =======
 

@@ -256,6 +256,15 @@ releases:
     fragments:
     - server_baseline_autoremove.yml
     release_date: '2026-12-16'
+  0.24.2:
+    changes:
+      bugfixes:
+      - 'server_baseline - purging the kernel tools no longer fails on hosts with
+        another kernel flavour, such as a Raspberry Pi: the guarded purge also lets
+        ``linux-raspi-tools-*`` and the other flavours'' tools packages go with ``linux-tools-common``.'
+    fragments:
+    - server_baseline_flavour_tools.yml
+    release_date: '2026-12-16'
   0.3.0:
     changes:
       breaking_changes:
