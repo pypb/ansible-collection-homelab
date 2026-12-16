@@ -4,6 +4,28 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.24.0
+=======
+
+Minor Changes
+-------------
+
+- server_baseline - ``open-iscsi`` is kept on hosts with iSCSI targets in ``/etc/iscsi/nodes``, discovery records in ``/etc/iscsi/send_targets`` or sessions in ``/sys/class/iscsi_session``.
+- server_baseline - ``server_baseline_guest_agent`` (default true) installs ``qemu-guest-agent`` on KVM and ``open-vm-tools`` on VMware virtual machines. With ``server_baseline_minimize``, the other one is purged, and on physical hosts both.
+- server_baseline - ``server_baseline_keep_packages`` lists packages that the role never purges. They and the packages in ``server_baseline_packages`` are marked as manually installed, so that autoremove keeps them.
+- server_baseline - ``server_baseline_minimize`` (default false) brings a server or cloud image install of Ubuntu 24.04 or 26.04 close to a minimal install, by purging ``server_baseline_minimize_packages``, on Ubuntu ``server_baseline_minimize_ubuntu_packages``, on Debian ``server_baseline_minimize_debian_packages`` and, on virtual machines and containers, ``server_baseline_minimize_vm_packages``. ``ubuntu-release-upgrader-core`` is on the Ubuntu list: install it again for a release upgrade.
+- server_baseline - ``server_baseline_ubuntu_minimal`` (default true) installs ``ubuntu-minimal`` on Ubuntu, without its recommended packages. What it depends on is never purged.
+- server_baseline - ``server_baseline_ubuntu_pro`` (default false) turns off the Ubuntu Pro client's daemon, timers, apt hooks, apt news and message of the day scripts on hosts that aren't attached to Ubuntu Pro, by masking its units and diverting its files. Set it to true, or attach the host, to get them back.
+- server_baseline - before the metapackages ``ubuntu-server``, ``ubuntu-server-minimal`` and ``ubuntu-standard`` are purged, the packages they depend on or recommend are marked as manually installed.
+
+Breaking Changes / Porting Guide
+--------------------------------
+
+- server_baseline - ``server_baseline_snapd`` (default true) installs snapd on Ubuntu. Set it to false to purge it, with every snap.
+- server_baseline - ``server_baseline_ubuntu_purged_packages`` and ``server_baseline_vm_purged_packages`` are replaced by ``server_baseline_minimize_ubuntu_packages`` and ``server_baseline_minimize_vm_packages``, which are only purged with the new ``server_baseline_minimize`` (default false). By default the role no longer purges Landscape, snapd, ufw, fwupd and the other packages those lists held. Set ``server_baseline_minimize: true`` to purge them again, along with many more.
+- server_baseline - every purge is simulated first, and fails without purging anything if another package would go with the listed ones. A package in ``server_baseline_packages`` is no longer refused when it's also on a purge list: installing wins.
+- server_baseline - the kernel tracing tools moved from ``server_baseline_virtual_kernel_purged_packages`` to ``server_baseline_minimize_ubuntu_packages``.
+
 v0.23.0
 =======
 
