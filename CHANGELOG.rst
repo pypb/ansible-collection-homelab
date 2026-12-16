@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.24.1
+=======
+
+Bugfixes
+--------
+
+- server_baseline - autoremove now runs when ``cache_valid_time`` or ``update_cache`` is set for ``ansible.builtin.apt`` with ``module_defaults``, as ``pypb.homelab.site`` does. The apt module returned after its cache check without autoremoving, so packages that purged ones had pulled in stayed.
+
 v0.24.0
 =======
 
