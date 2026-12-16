@@ -217,8 +217,9 @@ the diversions again.
 
 Only installed packages are purged. The role first simulates the
 purge with `apt-get --simulate`, and fails without purging anything if any other
-package would go with them, apart from the `linux-firmware-*` and `linux-tools-*`
-packages that depend on them. Add those packages to `server_baseline_keep_packages`
+package would go with them, apart from the `linux-firmware-*` packages and the
+kernels' tools, such as `linux-tools-*` and `linux-raspi-tools-*`, that depend on
+them. Add those packages to `server_baseline_keep_packages`
 to keep them.
 
 ## Virtual kernel
@@ -251,7 +252,7 @@ The kernel itself doesn't change, so no reboot is needed. Nothing is done:
 
 Before purging, the role simulates the purge with `apt-get --simulate`, and fails
 without purging anything if any other package would go with them, apart from the
-`linux-firmware-*` and `linux-tools-*` packages that depend on them.
+`linux-firmware-*` packages and the kernels' tools that depend on them.
 
 ## DNS
 
