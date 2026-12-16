@@ -27,4 +27,5 @@ minor_changes:
     and purges the other one, and on physical hosts both.
   - >-
     server_baseline - ``open-iscsi`` is kept on hosts with iSCSI targets in
-    ``/etc/iscsi/nodes``.
+    ``/etc/iscsi/nodes``, discovery records in ``/etc/iscsi/send_targets`` or
+    sessions in ``/sys/class/iscsi_session``.

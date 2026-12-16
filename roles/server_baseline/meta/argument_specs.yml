@@ -143,7 +143,7 @@ argument_specs:
           - Before that, the packages they pulled in are marked as manually installed, so that autoremove keeps them.
           - Purging C(snapd) removes every installed snap. Leave it out on hosts that use snaps.
           - Leave out C(multipath-tools) on hosts that use multipathing, such as with the iscsi_initiator role's C(iscsi_initiator_multipathd).
-          - C(open-iscsi) is kept on hosts with iSCSI targets in C(/etc/iscsi/nodes).
+          - C(open-iscsi) is kept on hosts with iSCSI targets or discovery records in C(/etc/iscsi), or iSCSI sessions.
       server_baseline_vm_purged_packages:
         type: list
         elements: str

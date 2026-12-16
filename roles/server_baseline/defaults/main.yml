@@ -41,7 +41,7 @@ server_baseline_keep_packages: []
 # go too, after the packages they pulled in are marked as manually installed.
 # Purging snapd removes every snap. Keep multipath-tools on hosts that use
 # multipathing, such as with iscsi_initiator_multipathd. open-iscsi is kept on
-# hosts with iSCSI targets in /etc/iscsi/nodes.
+# hosts with iSCSI targets or discovery records in /etc/iscsi, or iSCSI sessions.
 server_baseline_ubuntu_packages:
   - python3-debian
   - ssl-cert

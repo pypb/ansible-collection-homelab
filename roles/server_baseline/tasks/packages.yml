@@ -1,15 +1,25 @@
 ---
-- name: Look for the iSCSI targets directory
+# A host keeps open-iscsi when any of these has entries: the configured targets and
+# the discovery records, which stay on disk while iSCSI is down, and the sessions,
+# for a host that uses iSCSI however it was set up. Being enabled says nothing:
+# Ubuntu enables open-iscsi wherever it's installed.
+- name: Look for the iSCSI configuration and sessions
   ansible.builtin.stat:
-    path: /etc/iscsi/nodes
-  register: __server_baseline_iscsi_dir
+    path: "{{ item }}"
+  loop: "{{ __server_baseline_iscsi_paths }}"
+  register: __server_baseline_iscsi_dirs
 
-- name: Look for iSCSI targets
+- name: Look for iSCSI targets, discovery records and sessions
+  vars:
+    __server_baseline_iscsi_found: >-
+      {{ __server_baseline_iscsi_dirs['results']
+         | selectattr('stat.isdir', 'defined') | selectattr('stat.isdir')
+         | map(attribute='item') | list }}
   ansible.builtin.find:
-    paths: /etc/iscsi/nodes
+    paths: "{{ __server_baseline_iscsi_found }}"
     file_type: any
   register: __server_baseline_iscsi_nodes
-  when: __server_baseline_iscsi_dir['stat']['isdir'] | default(false)
+  when: __server_baseline_iscsi_found | length > 0
 
 # ports.ubuntu.com, for architectures other than amd64, is left alone.
 - name: Use the Ubuntu mirror

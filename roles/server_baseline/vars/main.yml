@@ -53,7 +53,9 @@ __server_baseline_guest_agents_purge: >-
      if server_baseline_guest_agent | bool and not __server_baseline_container | bool
      else [] }}
 
-# A host with iSCSI targets keeps open-iscsi, also when another playbook sets it up.
+# A host with iSCSI targets, discovery records or sessions keeps open-iscsi, also
+# when another playbook sets it up.
+__server_baseline_iscsi_paths: [/etc/iscsi/nodes, /etc/iscsi/send_targets, /sys/class/iscsi_session]
 __server_baseline_iscsi: "{{ (__server_baseline_iscsi_nodes['matched'] | default(0)) | int > 0 }}"
 
 # Containers, which have no console of their own.

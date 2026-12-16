@@ -152,8 +152,11 @@ unless it's on one of the lists. Add those to `server_baseline_keep_packages`, i
 the host's or group's variables: the role never purges them, and marks them as
 manually installed, like the ones in `server_baseline_packages`, so that
 autoremove keeps them even when what pulled them in is purged. `open-iscsi` is
-kept on hosts with iSCSI targets in `/etc/iscsi/nodes`, such as ones that the
-iscsi_initiator role sets up.
+kept on hosts that use iSCSI, such as ones that the iscsi_initiator role sets up:
+hosts with targets in `/etc/iscsi/nodes` or discovery records in
+`/etc/iscsi/send_targets`, which stay on disk while iSCSI is down, or with sessions
+in `/sys/class/iscsi_session`. Whether open-iscsi is enabled says nothing, since
+Ubuntu enables it wherever it's installed.
 
 **Guest agents:** with `server_baseline_guest_agent`, a virtual machine gets its
 hypervisor's agent installed, `qemu-guest-agent` on KVM and `open-vm-tools` on
