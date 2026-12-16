@@ -74,9 +74,12 @@ argument_specs:
           - ruby-rubygems
           - tnftp
           - tree
+          - vim-tiny
           - xauth
           - xdg-user-dirs
-        description: Packages to purge with O(server_baseline_minimize) on Debian and Ubuntu.
+        description:
+          - Packages to purge with O(server_baseline_minimize) on Debian and Ubuntu.
+          - They include the editors C(nano) and C(vim-tiny). Install another one, such as C(vim), with O(server_baseline_packages).
       server_baseline_minimize_ubuntu_packages:
         type: list
         elements: str
@@ -145,7 +148,6 @@ argument_specs:
           - usb-modeswitch
           - usb-modeswitch-data
           - usbmuxd
-          - vim-tiny
           - zerofree
         description:
           - Packages to purge with O(server_baseline_minimize) on Ubuntu.

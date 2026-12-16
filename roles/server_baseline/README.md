@@ -143,7 +143,9 @@ With `server_baseline_minimize: true`, the role also purges
 `server_baseline_minimize_ubuntu_packages`, on Debian
 `server_baseline_minimize_debian_packages`, and on virtual machines and containers
 `server_baseline_minimize_vm_packages`. It's off by default, because it purges
-packages that a host may rely on: try it with `--check --diff` first.
+packages that a host may rely on: try it with `--check --diff` first. The shared
+list takes the editors `nano` and `vim-tiny`, and the Ubuntu list `ed`, so
+install the editor you use, such as `vim`, with `server_baseline_packages`.
 
 **Close to a minimal Ubuntu install:** the Ubuntu list comes from comparing the
 package manifests of Ubuntu's standard and minimal cloud images for 24.04 and
@@ -151,7 +153,7 @@ package manifests of Ubuntu's standard and minimal cloud images for 24.04 and
 cloud images add that a server doesn't need: crash reporting, Landscape, the LXD
 stubs, Ubuntu Pro, multipathing and iSCSI, modem and USB handling, the
 cloud images' initramfs extras and overlayroot, the kernel tracing tools, telnet,
-`vim-tiny`, small tools such as `ed`, `eject` and `time`, and the metapackages
+small tools such as `ed`, `eject` and `time`, and the metapackages
 `ubuntu-minimal`, `ubuntu-server`, `ubuntu-server-minimal` and `ubuntu-standard`.
 What a server needs to boot and run stays: `init`, `locales`, the initramfs
 tools, LVM, mdadm, cryptsetup, the file system tools and so on. Packages that only
