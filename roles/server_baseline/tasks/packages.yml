@@ -1,4 +1,26 @@
 ---
+# A host keeps open-iscsi when any of these has entries: the configured targets and
+# the discovery records, which stay on disk while iSCSI is down, and the sessions,
+# for a host that uses iSCSI however it was set up. Being enabled says nothing:
+# Ubuntu enables open-iscsi wherever it's installed.
+- name: Look for the iSCSI configuration and sessions
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: "{{ __server_baseline_iscsi_paths }}"
+  register: __server_baseline_iscsi_dirs
+
+- name: Look for iSCSI targets, discovery records and sessions
+  vars:
+    __server_baseline_iscsi_found: >-
+      {{ __server_baseline_iscsi_dirs['results']
+         | selectattr('stat.isdir', 'defined') | selectattr('stat.isdir')
+         | map(attribute='item') | list }}
+  ansible.builtin.find:
+    paths: "{{ __server_baseline_iscsi_found }}"
+    file_type: any
+  register: __server_baseline_iscsi_nodes
+  when: __server_baseline_iscsi_found | length > 0
+
 # ports.ubuntu.com, for architectures other than amd64, is left alone.
 - name: Use the Ubuntu mirror
   ansible.builtin.replace:
@@ -35,12 +57,92 @@
   register: __server_baseline_install_result
   when: __server_baseline_install | length > 0
 
-- name: Purge packages
+# Its recommendations include rsyslog, which server_baseline_rsyslog manages.
+- name: Install ubuntu-minimal
   ansible.builtin.apt:
-    name: "{{ __server_baseline_purge }}"
-    state: absent
-    purge: true
-  when: __server_baseline_purge | length > 0
+    name: ubuntu-minimal
+    state: present
+    install_recommends: false
+  register: __server_baseline_ubuntu_minimal_result
+  when: __server_baseline_ubuntu_minimal | bool
+
+- name: Read the installed packages
+  ansible.builtin.package_facts:
+
+- name: Find the packages marked as automatically installed
+  ansible.builtin.command:
+    argv: [apt-mark, showauto]
+  register: __server_baseline_auto
+  changed_when: false
+  check_mode: false
+
+# What they pulled in stays, as if it had been installed by hand.
+- name: Find what the metapackages to purge depend on
+  vars:
+    __server_baseline_installed: "{{ ansible_facts['packages'].keys() | list }}"
+  ansible.builtin.command:
+    argv: >-
+      {{ ['apt-cache', 'depends', '--installed', '--no-suggests', '--no-conflicts',
+          '--no-breaks', '--no-replaces', '--no-enhances']
+         + (__server_baseline_metapackages | intersect(__server_baseline_purge) | intersect(__server_baseline_installed)) }}
+  register: __server_baseline_meta_depends
+  changed_when: false
+  check_mode: false
+  when: __server_baseline_metapackages | intersect(__server_baseline_purge) | intersect(__server_baseline_installed) | length > 0
+
+# Installed and kept packages, and what the purged metapackages pulled in, so that
+# autoremove doesn't take them once nothing depends on them.
+- name: Mark the packages to keep as manually installed
+  vars:
+    __server_baseline_meta_deps: >-
+      {{ (__server_baseline_meta_depends['stdout'] | default(''))
+         | regex_findall('(?m)^\s+\|?(?:PreDepends|Depends|Recommends): ([a-z0-9][a-z0-9+.-]*)')
+         | list }}
+    __server_baseline_mark: >-
+      {{ (__server_baseline_keep + __server_baseline_meta_deps)
+         | intersect(__server_baseline_auto['stdout_lines'])
+         | difference(__server_baseline_purge) | unique | list }}
+  ansible.builtin.command:
+    argv: "{{ ['apt-mark', 'manual'] + __server_baseline_mark }}"
+  changed_when: true
+  when: __server_baseline_mark | length > 0
+
+- name: Purge packages
+  vars:
+    __server_baseline_purge_installed: "{{ __server_baseline_purge | intersect(ansible_facts['packages'].keys() | list) }}"
+  when: __server_baseline_purge_installed | length > 0
+  block:
+    - name: Find what purging the packages would remove
+      ansible.builtin.command:
+        argv: "{{ ['apt-get', '--simulate', 'purge'] + __server_baseline_purge_installed }}"
+      register: __server_baseline_purge_simulation
+      changed_when: false
+      check_mode: false
+
+    # Anything else depends on one of them, and would go with it.
+    - name: Check that only the packages to purge would be removed
+      vars:
+        __server_baseline_removed: >-
+          {{ __server_baseline_purge_simulation['stdout_lines']
+             | select('match', '^(Purg|Remv) ')
+             | map('regex_replace', '^\S+ (\S+).*$', '\1') | list }}
+        __server_baseline_unexpected: >-
+          {{ __server_baseline_removed
+             | difference(__server_baseline_purge_installed)
+             | reject('match', __server_baseline_purge_dependents) | list }}
+      ansible.builtin.assert:
+        that: __server_baseline_unexpected | length == 0
+        fail_msg: >-
+          Purging {{ __server_baseline_purge_installed | join(', ') }} would also remove
+          {{ __server_baseline_unexpected | join(', ') }}. Nothing was purged. Add the
+          packages to keep, or the package they depend on, to server_baseline_keep_packages.
+        quiet: true
+
+    - name: Purge the packages
+      ansible.builtin.apt:
+        name: "{{ __server_baseline_purge_installed }}"
+        state: absent
+        purge: true
 
 - name: Replace the generic kernel with the virtual one
   ansible.builtin.include_tasks: kernel.yml

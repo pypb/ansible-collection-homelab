@@ -8,11 +8,8 @@
   ansible.builtin.assert:
     that:
       - ansible_facts['os_family'] == 'Debian'
-      - __server_baseline_install | intersect(__server_baseline_purge) | length == 0
       - not server_baseline_virtual_kernel | bool
-        or __server_baseline_install
-           | intersect(__server_baseline_generic_kernel_packages + server_baseline_virtual_kernel_purged_packages)
-           | length == 0
+        or __server_baseline_install | intersect(__server_baseline_generic_kernel_packages) | length == 0
       - server_baseline_domain is match('^([A-Za-z0-9-]+\.)*[A-Za-z0-9-]*$')
       - server_baseline_nameservers | reject('match', '^[0-9A-Fa-f.:]+$') | length == 0
       - server_baseline_dns_resolver in ['static', 'systemd-resolved']
@@ -39,9 +36,8 @@
       - server_baseline_file_modes | rejectattr('path', 'defined') | length == 0
       - server_baseline_file_modes | selectattr('mode', 'defined') | map(attribute='mode') | reject('string') | length == 0
     fail_msg: >-
-      This role supports Debian and Ubuntu only. A package can't be both installed and
-      purged, nor a generic kernel metapackage or
-      one of server_baseline_virtual_kernel_purged_packages installed with server_baseline_virtual_kernel.
+      This role supports Debian and Ubuntu only. A generic kernel metapackage can't be
+      installed with server_baseline_virtual_kernel.
       server_baseline_domain must be a domain name, server_baseline_nameservers
       IP addresses, server_baseline_dns_resolver static or systemd-resolved, and
       server_baseline_resolved the other resolved.conf options, without DNS and Domains,
@@ -62,6 +58,12 @@
 
 - name: Manage packages
   ansible.builtin.include_tasks: packages.yml
+
+- name: Configure the Ubuntu Pro client
+  ansible.builtin.include_tasks: ubuntu_pro.yml
+  when:
+    - __server_baseline_ubuntu | bool
+    - "'ubuntu-pro-client' in ansible_facts['packages']"
 
 - name: Set the host's domain name
   ansible.builtin.include_tasks: identity.yml

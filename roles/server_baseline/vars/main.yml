@@ -8,6 +8,8 @@ __server_baseline_required_facts:
   - virtualization_role
 
 __server_baseline_ubuntu: "{{ ansible_facts['distribution'] == 'Ubuntu' }}"
+# Raspberry Pi OS reports itself as Debian.
+__server_baseline_debian: "{{ ansible_facts['distribution'] == 'Debian' }}"
 __server_baseline_lxc: "{{ ansible_facts['virtualization_type'] == 'lxc' }}"
 
 # Virtual machines, as opposed to containers, which run their host's kernel.
@@ -30,9 +32,40 @@ __server_baseline_generic_kernel_packages:
   - linux-image-generic
   - linux-virtual
 
-# Packages that purging server_baseline_virtual_kernel_purged_packages may take
-# with it: the split firmware and the kernel-specific tools.
-__server_baseline_virtual_kernel_dependents: '^linux-(firmware|tools)-'
+# Packages that a purge may take with the packages it names: the split firmware
+# and the kernel-specific tools.
+__server_baseline_purge_dependents: '^linux-(firmware|tools)-'
+
+# Metapackages whose installed dependencies are marked as manually installed before
+# they're purged, so that autoremove keeps what they pulled in.
+__server_baseline_metapackages: [ubuntu-server, ubuntu-server-minimal, ubuntu-standard]
+
+# The guest agent of each hypervisor.
+__server_baseline_guest_agents:
+  kvm: qemu-guest-agent
+  VMware: open-vm-tools
+__server_baseline_guest_agent: >-
+  {{ __server_baseline_guest_agents[ansible_facts['virtualization_type']]
+     if server_baseline_guest_agent | bool
+        and ansible_facts['virtualization_role'] == 'guest'
+        and ansible_facts['virtualization_type'] in __server_baseline_guest_agents
+     else '' }}
+__server_baseline_guest_agents_purge: >-
+  {{ __server_baseline_guest_agents.values() | reject('equalto', __server_baseline_guest_agent) | list
+     if server_baseline_guest_agent | bool and not __server_baseline_container | bool
+     else [] }}
+
+__server_baseline_minimize_purge: >-
+  {{ server_baseline_minimize_packages
+     + (server_baseline_minimize_ubuntu_packages if __server_baseline_ubuntu | bool else [])
+     + (server_baseline_minimize_debian_packages if __server_baseline_debian | bool else [])
+     + (server_baseline_minimize_vm_packages if ansible_facts['virtualization_role'] == 'guest' else [])
+     + __server_baseline_guest_agents_purge }}
+
+# A host with iSCSI targets, discovery records or sessions keeps open-iscsi, also
+# when another playbook sets it up.
+__server_baseline_iscsi_paths: [/etc/iscsi/nodes, /etc/iscsi/send_targets, /sys/class/iscsi_session]
+__server_baseline_iscsi: "{{ (__server_baseline_iscsi_nodes['matched'] | default(0)) | int > 0 }}"
 
 # Containers, which have no console of their own.
 __server_baseline_container: >-
@@ -47,17 +80,29 @@ __server_baseline_install: >-
      + (server_baseline_ubuntu_packages if __server_baseline_ubuntu | bool else [])
      + (['sudo'] if server_baseline_sudo_timestamp_timeout is not none else [])
      + (['keyboard-configuration'] if __server_baseline_keyboard | bool else [])
-     + (server_baseline_docs_packages if server_baseline_docs | bool else []) }}
+     + (server_baseline_docs_packages if server_baseline_docs | bool else [])
+     + ([__server_baseline_guest_agent] if __server_baseline_guest_agent | length > 0 else [])
+     + (['snapd'] if server_baseline_snapd | bool and __server_baseline_ubuntu | bool else []) }}
+
+# Installing or keeping a package wins over purging it.
+__server_baseline_ubuntu_minimal: "{{ server_baseline_ubuntu_minimal | bool and __server_baseline_ubuntu | bool }}"
+__server_baseline_keep: >-
+  {{ __server_baseline_install + server_baseline_keep_packages
+     + (['ubuntu-minimal'] if __server_baseline_ubuntu_minimal | bool else []) }}
 
 __server_baseline_purge: >-
-  {{ server_baseline_purged_packages
-     + (server_baseline_ubuntu_purged_packages if __server_baseline_ubuntu | bool else [])
-     + (server_baseline_vm_purged_packages if ansible_facts['virtualization_role'] == 'guest' else [])
+  {{ (server_baseline_purged_packages
+     + (__server_baseline_minimize_purge if server_baseline_minimize | bool else [])
      + ([] if server_baseline_rsyslog | bool else ['rsyslog'])
-     + ([] if server_baseline_docs | bool else server_baseline_docs_packages) }}
+     + ([] if server_baseline_docs | bool else server_baseline_docs_packages)
+     + (['snapd'] if __server_baseline_ubuntu | bool and not server_baseline_snapd | bool else []))
+     | difference(__server_baseline_keep)
+     | difference(['open-iscsi'] if __server_baseline_iscsi | bool else []) }}
 
 # In check mode, packages the run would install aren't there yet.
-__server_baseline_pending: "{{ ansible_check_mode and __server_baseline_install_result is changed }}"
+__server_baseline_pending: >-
+  {{ ansible_check_mode
+     and (__server_baseline_install_result is changed or __server_baseline_ubuntu_minimal_result is changed) }}
 
 __server_baseline_fqdn: "{{ inventory_hostname_short }}.{{ server_baseline_domain }}"
 
@@ -104,3 +149,17 @@ __server_baseline_rsyslog_logs:
   - messages*
   - syslog*
   - user.log*
+
+# The Ubuntu Pro client's background parts: units to mask, and apt hooks and
+# message of the day scripts to divert to a name that apt and run-parts skip.
+__server_baseline_ubuntu_pro_units:
+  - apt-news.service
+  - esm-cache.service
+  - ua-reboot-cmds.service
+  - ua-timer.service
+  - ua-timer.timer
+  - ubuntu-advantage.service
+__server_baseline_ubuntu_pro_files:
+  - /etc/apt/apt.conf.d/20apt-esm-hook.conf
+  - /etc/update-motd.d/88-esm-announce
+  - /etc/update-motd.d/91-contract-ua-esm-status

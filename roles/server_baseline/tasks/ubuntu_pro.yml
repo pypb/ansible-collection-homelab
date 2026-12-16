@@ -1,0 +1,44 @@
+---
+# A host attached to Ubuntu Pro has a machine token, and needs the client to get
+# its updates.
+- name: Look for an Ubuntu Pro machine token
+  ansible.builtin.stat:
+    path: /var/lib/ubuntu-advantage/private/machine-token.json
+  register: __server_baseline_pro_token
+
+- name: Find the Ubuntu Pro client's units
+  ansible.builtin.command:
+    argv: [systemctl, list-unit-files, --no-legend, --full, "{{ item }}"]
+  loop: "{{ __server_baseline_ubuntu_pro_units }}"
+  register: __server_baseline_pro_unit_files
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# Masking and diverting are undone when the client may run again.
+- name: Turn the Ubuntu Pro client's background parts on or off
+  vars:
+    __server_baseline_pro_off: >-
+      {{ not server_baseline_ubuntu_pro | bool and not __server_baseline_pro_token['stat']['exists'] }}
+  block:
+    - name: Mask or unmask the Ubuntu Pro client's units
+      ansible.builtin.systemd_service:
+        name: "{{ item['item'] }}"
+        masked: "{{ __server_baseline_pro_off | bool }}"
+        # A container may not run systemd.
+        state: "{{ 'stopped' if __server_baseline_pro_off | bool and not __server_baseline_container | bool else omit }}"
+      loop: "{{ __server_baseline_pro_unit_files['results'] }}"
+      loop_control:
+        label: "{{ item['item'] }}"
+      when: item['stdout'] | length > 0
+
+    # A diverted file stays diverted through package upgrades. apt skips
+    # .disabled files in its configuration directories, and run-parts names with
+    # a dot.
+    - name: Divert the Ubuntu Pro client's apt hooks and message of the day scripts
+      community.general.dpkg_divert:
+        path: "{{ item }}"
+        divert: "{{ item }}.disabled"
+        rename: true
+        state: "{{ 'present' if __server_baseline_pro_off | bool else 'absent' }}"
+      loop: "{{ __server_baseline_ubuntu_pro_files }}"

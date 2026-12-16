@@ -14,6 +14,10 @@
       vars:
         server_baseline_packages: [tzdata, vim-tiny]
         server_baseline_purged_packages: [nano]
+        server_baseline_keep_packages: [ed]
+        server_baseline_minimize: true
+        # snapd's services don't run in a container.
+        server_baseline_snapd: false
         server_baseline_autoremove: true
         # Containers aren't virtual machines, so this does nothing.
         server_baseline_virtual_kernel: true

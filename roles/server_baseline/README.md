@@ -38,13 +38,21 @@ keep motd-news as it is.
 
 | Variable | Default | Description |
 |---|---|---|
-| `server_baseline_packages` | `[]` | Packages to install |
-| `server_baseline_purged_packages` | `[]` | Packages to purge |
+| `server_baseline_packages` | `[]` | Packages to install. They're never purged, and they're marked as manually installed |
+| `server_baseline_purged_packages` | `[]` | Packages to purge. See [Packages](#packages) |
+| `server_baseline_keep_packages` | `[]` | Packages never to purge, marked as manually installed so that autoremove keeps them. See [Packages](#packages) |
 | `server_baseline_ubuntu_packages` | `[python3-debian, ssl-cert]` | Packages to install on Ubuntu |
-| `server_baseline_ubuntu_purged_packages` | Landscape, LXD stubs, multipath-tools, os-prober, Plymouth, pollinate, snapd, sosreport, ufw, Ubuntu Pro, update-notifier and other packages | Packages to purge on Ubuntu. Purging snapd removes every snap. Leave out snapd on hosts that use snaps, and multipath-tools on hosts that use multipathing |
-| `server_baseline_vm_purged_packages` | fwupd, smartmontools, thermald, udisks2 | Packages to purge on virtual machines and containers |
+| `server_baseline_minimize` | `false` | Bring the host close to a minimal install, by purging the three lists below. See [Minimize](#minimize) |
+| `server_baseline_minimize_packages` | aptitude, at, exim4, logwatch, nano, ruby, tree, X11 and FTP clients and other packages | Packages to purge with `server_baseline_minimize` on Debian and Ubuntu |
+| `server_baseline_minimize_ubuntu_packages` | What the server and cloud images add to a minimal install: apport, Landscape, LXD stubs, multipath-tools, Ubuntu Pro, the tracing tools, the metapackages and other packages | Packages to purge with `server_baseline_minimize` on Ubuntu. Leave out multipath-tools on hosts that use multipathing |
+| `server_baseline_minimize_debian_packages` | `[raspinfo, reportbug, rpi-update]` | Packages to purge with `server_baseline_minimize` on Debian, including Raspberry Pi OS |
+| `server_baseline_minimize_vm_packages` | fwupd, smartmontools, thermald, udisks2 | Packages to purge with `server_baseline_minimize` on virtual machines and containers |
+| `server_baseline_ubuntu_minimal` | `true` | Install `ubuntu-minimal` on Ubuntu, without recommends. Its dependencies are never purged |
+| `server_baseline_ubuntu_pro` | `false` | Let the Ubuntu Pro client run in the background. `false` turns it off on hosts not attached to Pro. See [Ubuntu Pro client](#ubuntu-pro-client) |
+| `server_baseline_snapd` | `true` | Install snapd on Ubuntu. `false` purges it, and with it every snap |
+| `server_baseline_guest_agent` | `true` | Install the hypervisor's guest agent on virtual machines, `qemu-guest-agent` on KVM and `open-vm-tools` on VMware. With `server_baseline_minimize`, purge the other one, and on physical hosts both |
 | `server_baseline_virtual_kernel` | `false` | On virtual machines with Ubuntu 26.04 or later, replace the generic kernel with `linux-image-virtual`. See [Virtual kernel](#virtual-kernel) |
-| `server_baseline_virtual_kernel_purged_packages` | linux-firmware, linux-perf, linux-tools-common, ubuntu-kernel-accessories | Packages to purge with `server_baseline_virtual_kernel`, also on hosts that run `linux-image-virtual` already |
+| `server_baseline_virtual_kernel_purged_packages` | `[linux-firmware]` | Packages to purge with `server_baseline_virtual_kernel`, also on hosts that run `linux-image-virtual` already |
 | `server_baseline_docs` | `false` | Install the manual pages and the info reader. `false` purges them, with the packages that depend on them, such as `manpages-dev` |
 | `server_baseline_docs_packages` | `[info, man-db, manpages]` | Documentation packages that `server_baseline_docs` installs or purges |
 | `server_baseline_autoremove` | `false` | Purge the packages nothing depends on any more |
@@ -122,6 +130,97 @@ and settings as they are.
         server_baseline_grub_terminals: [console, serial]
 ```
 
+## Packages
+
+The packages in `server_baseline_packages` are installed, and the ones in
+`server_baseline_purged_packages` are purged. Installing a package wins over
+purging it. By default the role purges nothing else, apart from the docs
+(`server_baseline_docs`) and rsyslog (`server_baseline_rsyslog`) when those are
+turned off.
+
+### Minimize
+
+With `server_baseline_minimize: true`, the role also purges
+`server_baseline_minimize_packages`, on Ubuntu
+`server_baseline_minimize_ubuntu_packages`, on Debian
+`server_baseline_minimize_debian_packages`, and on virtual machines and containers
+`server_baseline_minimize_vm_packages`. It's off by default, because it purges
+packages that a host may rely on: try it with `--check --diff` first. Minimize
+takes `nano`, and `ed` on Ubuntu, but keeps `vim-tiny`, the editor of a minimal
+install, on both.
+
+**Close to a minimal Ubuntu install:** the Ubuntu list comes from comparing the
+package manifests of Ubuntu's standard and minimal cloud images for 24.04 and
+26.04 with a minimal install from the server ISO. It holds what the server and
+cloud images add that a server doesn't need: crash reporting, Landscape, the LXD
+stubs, Ubuntu Pro, multipathing and iSCSI, modem and USB handling, the
+cloud images' initramfs extras and overlayroot, the kernel tracing tools, telnet,
+small tools such as `ed` and `time`, and the metapackages `ubuntu-server`,
+`ubuntu-server-minimal` and `ubuntu-standard`, which, despite its name, pulls in
+snapd, apport, multipath-tools, open-iscsi and cloud-init.
+What a server needs to boot and run stays: `init`, `locales`, the initramfs
+tools, LVM, mdadm, cryptsetup, the file system tools and so on. Packages that only
+exist on one of the releases are skipped on the other.
+
+**ubuntu-minimal:** the metapackage of a minimal install stays, and with
+`server_baseline_ubuntu_minimal` it's installed, without its recommended packages.
+What it depends on is never purged: `vim-tiny`, `eject`, `debconf-i18n` and
+`ubuntu-pro-client` stay on Ubuntu, and `vim-tiny` and `debconf-i18n` on Debian
+too, where they're part of a minimal install as well. Release upgrades go by it, so they keep
+bringing in Ubuntu's base packages. Install `ubuntu-release-upgrader-core` again
+before a release upgrade.
+
+**Metapackages:** before a metapackage is purged, the installed packages it
+depends on or recommends are marked as manually installed, apart from the ones
+being purged, so that autoremove keeps them.
+
+**Wanted packages:** a package that another role or a person installs stays,
+unless it's on one of the lists. Add the ones you want on a list to `server_baseline_keep_packages`, in
+the host's or group's variables: the role never purges them, and marks them as
+manually installed, like the ones in `server_baseline_packages`, so that
+autoremove keeps them even when what pulled them in is purged. `open-iscsi` is
+kept on hosts that use iSCSI, such as ones that the iscsi_initiator role sets up:
+hosts with targets in `/etc/iscsi/nodes` or discovery records in
+`/etc/iscsi/send_targets`, which stay on disk while iSCSI is down, or with sessions
+in `/sys/class/iscsi_session`. Whether open-iscsi is enabled says nothing, since
+Ubuntu enables it wherever it's installed.
+
+**snapd:** Canonical's package manager for snaps has its own setting,
+`server_baseline_snapd`, separate from minimize. By default it's installed. Set it
+to false to purge it, and with it every snap on the host.
+
+**Guest agents:** with `server_baseline_guest_agent`, a virtual machine gets its
+hypervisor's agent installed, `qemu-guest-agent` on KVM and `open-vm-tools` on
+VMware. With minimize, the other one is purged, and physical hosts get both
+purged.
+
+### Ubuntu Pro client
+
+`ubuntu-pro-client` stays, since `ubuntu-minimal` depends on it. With
+`server_baseline_ubuntu_pro: false`, the default, the role turns off everything it
+runs by itself, on hosts that aren't attached to Ubuntu Pro (no machine token in
+`/var/lib/ubuntu-advantage/private`):
+
+- masks and stops its units: `ubuntu-advantage.service`, `ua-timer.timer`,
+  `ua-timer.service`, `ua-reboot-cmds.service`, `esm-cache.service` and
+  `apt-news.service`
+- diverts its apt hooks, `/etc/apt/apt.conf.d/20apt-esm-hook.conf`, which show
+  apt news and the ESM messages, and its message of the day scripts, to
+  `.disabled` names that apt and run-parts skip. A diversion holds through
+  package upgrades.
+
+The `pro` command still works, so a host can still be attached. Once it is, or
+with `server_baseline_ubuntu_pro: true`, the role unmasks the units and removes
+the diversions again.
+
+### Safe purging
+
+Only installed packages are purged. The role first simulates the
+purge with `apt-get --simulate`, and fails without purging anything if any other
+package would go with them, apart from the `linux-firmware-*` and `linux-tools-*`
+packages that depend on them. Add those packages to `server_baseline_keep_packages`
+to keep them.
+
 ## Virtual kernel
 
 On Ubuntu, `linux-image-virtual` depends on the same `-generic` kernel image and
@@ -134,13 +233,11 @@ With `server_baseline_virtual_kernel: true`, the role installs
 `linux-image-virtual` and purges `linux-generic`, `linux-image-generic`,
 `linux-headers-generic`, `linux-virtual`, `linux-headers-virtual` and
 `linux-image-extra-virtual`, with the packages in
-`server_baseline_virtual_kernel_purged_packages`: by default `linux-firmware`
-and the tracing tools that Ubuntu installs by default (`ubuntu-kernel-accessories`,
-`linux-tools-common`, `linux-perf`). Those are also purged on hosts that run
-`linux-image-virtual` already, such as ones upgraded from an earlier release, where
-autoremove leaves them since they're installed by hand or by a metapackage. With
-`server_baseline_autoremove`, apt then purges the split firmware packages, the
-microcode, the tools they pulled in and the old headers. The headers of the running and
+`server_baseline_virtual_kernel_purged_packages`, by default `linux-firmware`.
+That is also purged on hosts that run `linux-image-virtual` already, such as ones
+upgraded from an earlier release, where autoremove leaves it since it's installed
+by hand or by a metapackage. With `server_baseline_autoremove`, apt then purges the
+split firmware packages, the microcode and the old headers. The headers of the running and
 newest kernels are protected from autoremove: purge them by hand once.
 
 The kernel itself doesn't change, so no reboot is needed. Nothing is done:
