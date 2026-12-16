@@ -2,6 +2,10 @@
 - name: Converge servers with every setting
   hosts: targets
   gather_facts: false
+  # As in pypb.homelab.site, which once kept autoremove from running.
+  module_defaults:
+    ansible.builtin.apt:
+      cache_valid_time: 3600
   tasks:
     - name: Read the container's resolver settings
       ansible.builtin.slurp:

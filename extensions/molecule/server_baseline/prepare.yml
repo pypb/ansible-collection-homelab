@@ -117,10 +117,11 @@
       ansible.builtin.apt:
         name: nano
 
-    # ed is kept with server_baseline_keep_packages, and time purged by default.
+    # ed is kept with server_baseline_keep_packages; time and trace-cmd are purged
+    # with server_baseline_minimize, and autoremove then takes libtracefs1.
     - name: Install Ubuntu packages for the role to keep and to purge
       ansible.builtin.apt:
-        name: [ed, time]
+        name: [ed, time, trace-cmd]
       when: inventory_hostname != 'baseline-debian13'
 
     # server_baseline_docs is false by default.
