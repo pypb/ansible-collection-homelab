@@ -25,8 +25,9 @@ minor_changes:
   - >-
     server_baseline - ``server_baseline_minimize`` (default false) brings a server
     or cloud image install of Ubuntu 24.04 or 26.04 close to a minimal install, by
-    purging ``server_baseline_minimize_packages``,
-    ``server_baseline_minimize_ubuntu_packages`` and, on virtual machines and
+    purging ``server_baseline_minimize_packages``, on Ubuntu
+    ``server_baseline_minimize_ubuntu_packages``, on Debian
+    ``server_baseline_minimize_debian_packages`` and, on virtual machines and
     containers, ``server_baseline_minimize_vm_packages``.
     ``ubuntu-release-upgrader-core`` is on the Ubuntu list: install it again for a
     release upgrade.

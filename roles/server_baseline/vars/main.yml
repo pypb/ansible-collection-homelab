@@ -8,6 +8,8 @@ __server_baseline_required_facts:
   - virtualization_role
 
 __server_baseline_ubuntu: "{{ ansible_facts['distribution'] == 'Ubuntu' }}"
+# Raspberry Pi OS reports itself as Debian.
+__server_baseline_debian: "{{ ansible_facts['distribution'] == 'Debian' }}"
 __server_baseline_lxc: "{{ ansible_facts['virtualization_type'] == 'lxc' }}"
 
 # Virtual machines, as opposed to containers, which run their host's kernel.
@@ -56,6 +58,7 @@ __server_baseline_guest_agents_purge: >-
 __server_baseline_minimize_purge: >-
   {{ server_baseline_minimize_packages
      + (server_baseline_minimize_ubuntu_packages if __server_baseline_ubuntu | bool else [])
+     + (server_baseline_minimize_debian_packages if __server_baseline_debian | bool else [])
      + (server_baseline_minimize_vm_packages if ansible_facts['virtualization_role'] == 'guest' else [])
      + __server_baseline_guest_agents_purge }}
 

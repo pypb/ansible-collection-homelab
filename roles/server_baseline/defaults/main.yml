@@ -17,7 +17,7 @@ server_baseline_ubuntu_packages:
 # default, so that the role purges nothing a host might rely on.
 server_baseline_minimize: false
 
-# Purged with server_baseline_minimize on every host.
+# Purged with server_baseline_minimize on Debian and Ubuntu.
 server_baseline_minimize_packages:
   - aptitude
   - aptitude-common
@@ -36,9 +36,6 @@ server_baseline_minimize_packages:
   - ntfs-3g
   - packagekit
   - rake
-  - raspinfo
-  - reportbug
-  - rpi-update
   - ruby
   - ruby-rubygems
   - tnftp
@@ -120,6 +117,12 @@ server_baseline_minimize_ubuntu_packages:
   - usbmuxd
   - vim-tiny
   - zerofree
+
+# Purged with server_baseline_minimize on Debian, including Raspberry Pi OS.
+server_baseline_minimize_debian_packages:
+  - raspinfo
+  - reportbug
+  - rpi-update
 
 # Purged with server_baseline_minimize on virtual machines and containers, which
 # have no hardware to manage.

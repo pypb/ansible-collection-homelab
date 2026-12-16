@@ -43,8 +43,9 @@ keep motd-news as it is.
 | `server_baseline_keep_packages` | `[]` | Packages never to purge, marked as manually installed so that autoremove keeps them. See [Packages](#packages) |
 | `server_baseline_ubuntu_packages` | `[python3-debian, ssl-cert]` | Packages to install on Ubuntu |
 | `server_baseline_minimize` | `false` | Bring the host close to a minimal install, by purging the three lists below. See [Minimize](#minimize) |
-| `server_baseline_minimize_packages` | aptitude, at, exim4, logwatch, nano, ruby, tree, X11 and FTP clients and other packages | Packages to purge with `server_baseline_minimize` |
+| `server_baseline_minimize_packages` | aptitude, at, exim4, logwatch, nano, ruby, tree, X11 and FTP clients and other packages | Packages to purge with `server_baseline_minimize` on Debian and Ubuntu |
 | `server_baseline_minimize_ubuntu_packages` | What the server and cloud images add to a minimal install: apport, Landscape, LXD stubs, multipath-tools, Ubuntu Pro, the tracing tools, the metapackages and other packages | Packages to purge with `server_baseline_minimize` on Ubuntu. Leave out multipath-tools on hosts that use multipathing |
+| `server_baseline_minimize_debian_packages` | `[raspinfo, reportbug, rpi-update]` | Packages to purge with `server_baseline_minimize` on Debian, including Raspberry Pi OS |
 | `server_baseline_minimize_vm_packages` | fwupd, smartmontools, thermald, udisks2 | Packages to purge with `server_baseline_minimize` on virtual machines and containers |
 | `server_baseline_snapd` | `true` | Install snapd on Ubuntu. `false` purges it, and with it every snap |
 | `server_baseline_guest_agent` | `true` | Install the hypervisor's guest agent on virtual machines, `qemu-guest-agent` on KVM and `open-vm-tools` on VMware. With `server_baseline_minimize`, purge the other one, and on physical hosts both |
@@ -139,7 +140,8 @@ turned off.
 
 With `server_baseline_minimize: true`, the role also purges
 `server_baseline_minimize_packages`, on Ubuntu
-`server_baseline_minimize_ubuntu_packages`, and on virtual machines and containers
+`server_baseline_minimize_ubuntu_packages`, on Debian
+`server_baseline_minimize_debian_packages`, and on virtual machines and containers
 `server_baseline_minimize_vm_packages`. It's off by default, because it purges
 packages that a host may rely on: try it with `--check --diff` first.
 
