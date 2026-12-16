@@ -246,6 +246,16 @@ releases:
     fragments:
     - server_baseline_minimal_ubuntu.yml
     release_date: '2026-12-16'
+  0.24.1:
+    changes:
+      bugfixes:
+      - server_baseline - autoremove now runs when ``cache_valid_time`` or ``update_cache``
+        is set for ``ansible.builtin.apt`` with ``module_defaults``, as ``pypb.homelab.site``
+        does. The apt module returned after its cache check without autoremoving,
+        so packages that purged ones had pulled in stayed.
+    fragments:
+    - server_baseline_autoremove.yml
+    release_date: '2026-12-16'
   0.3.0:
     changes:
       breaking_changes:
