@@ -17,9 +17,8 @@ server_baseline_ubuntu_packages:
 # default, so that the role purges nothing a host might rely on.
 server_baseline_minimize: false
 
-# Purged with server_baseline_minimize on Debian and Ubuntu. With the Debian and
-# Ubuntu lists, takes nano, vim-tiny on Debian and ed on Ubuntu: install an editor
-# such as vim with server_baseline_packages.
+# Purged with server_baseline_minimize on Debian and Ubuntu. vim-tiny stays, as
+# the editor of a minimal install.
 server_baseline_minimize_packages:
   - aptitude
   - aptitude-common
@@ -118,11 +117,9 @@ server_baseline_minimize_ubuntu_packages:
 
 # Purged with server_baseline_minimize on Debian, including Raspberry Pi OS.
 server_baseline_minimize_debian_packages:
-  - debconf-i18n
   - raspinfo
   - reportbug
   - rpi-update
-  - vim-tiny
 
 # Purged with server_baseline_minimize on virtual machines and containers, which
 # have no hardware to manage.

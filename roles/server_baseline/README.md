@@ -45,7 +45,7 @@ keep motd-news as it is.
 | `server_baseline_minimize` | `false` | Bring the host close to a minimal install, by purging the three lists below. See [Minimize](#minimize) |
 | `server_baseline_minimize_packages` | aptitude, at, exim4, logwatch, nano, ruby, tree, X11 and FTP clients and other packages | Packages to purge with `server_baseline_minimize` on Debian and Ubuntu |
 | `server_baseline_minimize_ubuntu_packages` | What the server and cloud images add to a minimal install: apport, Landscape, LXD stubs, multipath-tools, Ubuntu Pro, the tracing tools, the metapackages and other packages | Packages to purge with `server_baseline_minimize` on Ubuntu. Leave out multipath-tools on hosts that use multipathing |
-| `server_baseline_minimize_debian_packages` | `[debconf-i18n, raspinfo, reportbug, rpi-update, vim-tiny]` | Packages to purge with `server_baseline_minimize` on Debian, including Raspberry Pi OS |
+| `server_baseline_minimize_debian_packages` | `[raspinfo, reportbug, rpi-update]` | Packages to purge with `server_baseline_minimize` on Debian, including Raspberry Pi OS |
 | `server_baseline_minimize_vm_packages` | fwupd, smartmontools, thermald, udisks2 | Packages to purge with `server_baseline_minimize` on virtual machines and containers |
 | `server_baseline_ubuntu_minimal` | `true` | Install `ubuntu-minimal` on Ubuntu, without recommends. Its dependencies are never purged |
 | `server_baseline_ubuntu_pro` | `false` | Let the Ubuntu Pro client run in the background. `false` turns it off on hosts not attached to Pro. See [Ubuntu Pro client](#ubuntu-pro-client) |
@@ -146,8 +146,8 @@ With `server_baseline_minimize: true`, the role also purges
 `server_baseline_minimize_debian_packages`, and on virtual machines and containers
 `server_baseline_minimize_vm_packages`. It's off by default, because it purges
 packages that a host may rely on: try it with `--check --diff` first. Minimize
-takes the editors `nano`, `vim-tiny` on Debian and `ed` on Ubuntu, so install the
-editor you use, such as `vim`, with `server_baseline_packages`.
+takes `nano`, and `ed` on Ubuntu, but keeps `vim-tiny`, the editor of a minimal
+install, on both.
 
 **Close to a minimal Ubuntu install:** the Ubuntu list comes from comparing the
 package manifests of Ubuntu's standard and minimal cloud images for 24.04 and
@@ -165,7 +165,8 @@ exist on one of the releases are skipped on the other.
 **ubuntu-minimal:** the metapackage of a minimal install stays, and with
 `server_baseline_ubuntu_minimal` it's installed, without its recommended packages.
 What it depends on is never purged: `vim-tiny`, `eject`, `debconf-i18n` and
-`ubuntu-pro-client` stay on Ubuntu. Release upgrades go by it, so they keep
+`ubuntu-pro-client` stay on Ubuntu, and `vim-tiny` and `debconf-i18n` on Debian
+too, where they're part of a minimal install as well. Release upgrades go by it, so they keep
 bringing in Ubuntu's base packages. Install `ubuntu-release-upgrader-core` again
 before a release upgrade.
 

@@ -77,8 +77,7 @@ argument_specs:
           - xdg-user-dirs
         description:
           - Packages to purge with O(server_baseline_minimize) on Debian and Ubuntu.
-          - With the Debian and Ubuntu lists, they take the editors C(nano), C(vim-tiny) on Debian and C(ed) on Ubuntu.
-          - Install another one, such as C(vim), with O(server_baseline_packages).
+          - They include C(nano), but not C(vim-tiny), the editor of a minimal install.
       server_baseline_minimize_ubuntu_packages:
         type: list
         elements: str
@@ -155,7 +154,7 @@ argument_specs:
       server_baseline_minimize_debian_packages:
         type: list
         elements: str
-        default: [debconf-i18n, raspinfo, reportbug, rpi-update, vim-tiny]
+        default: [raspinfo, reportbug, rpi-update]
         description: Packages to purge with O(server_baseline_minimize) on Debian, including Raspberry Pi OS.
       server_baseline_minimize_vm_packages:
         type: list
