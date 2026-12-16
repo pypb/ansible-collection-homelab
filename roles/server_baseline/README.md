@@ -45,8 +45,10 @@ keep motd-news as it is.
 | `server_baseline_minimize` | `false` | Bring the host close to a minimal install, by purging the three lists below. See [Minimize](#minimize) |
 | `server_baseline_minimize_packages` | aptitude, at, exim4, logwatch, nano, ruby, tree, X11 and FTP clients and other packages | Packages to purge with `server_baseline_minimize` on Debian and Ubuntu |
 | `server_baseline_minimize_ubuntu_packages` | What the server and cloud images add to a minimal install: apport, Landscape, LXD stubs, multipath-tools, Ubuntu Pro, the tracing tools, the metapackages and other packages | Packages to purge with `server_baseline_minimize` on Ubuntu. Leave out multipath-tools on hosts that use multipathing |
-| `server_baseline_minimize_debian_packages` | `[raspinfo, reportbug, rpi-update]` | Packages to purge with `server_baseline_minimize` on Debian, including Raspberry Pi OS |
+| `server_baseline_minimize_debian_packages` | `[debconf-i18n, raspinfo, reportbug, rpi-update, vim-tiny]` | Packages to purge with `server_baseline_minimize` on Debian, including Raspberry Pi OS |
 | `server_baseline_minimize_vm_packages` | fwupd, smartmontools, thermald, udisks2 | Packages to purge with `server_baseline_minimize` on virtual machines and containers |
+| `server_baseline_ubuntu_minimal` | `true` | Install `ubuntu-minimal` on Ubuntu, without recommends. Its dependencies are never purged |
+| `server_baseline_ubuntu_pro` | `false` | Let the Ubuntu Pro client run in the background. `false` turns it off on hosts not attached to Pro. See [Ubuntu Pro client](#ubuntu-pro-client) |
 | `server_baseline_snapd` | `true` | Install snapd on Ubuntu. `false` purges it, and with it every snap |
 | `server_baseline_guest_agent` | `true` | Install the hypervisor's guest agent on virtual machines, `qemu-guest-agent` on KVM and `open-vm-tools` on VMware. With `server_baseline_minimize`, purge the other one, and on physical hosts both |
 | `server_baseline_virtual_kernel` | `false` | On virtual machines with Ubuntu 26.04 or later, replace the generic kernel with `linux-image-virtual`. See [Virtual kernel](#virtual-kernel) |
@@ -143,9 +145,9 @@ With `server_baseline_minimize: true`, the role also purges
 `server_baseline_minimize_ubuntu_packages`, on Debian
 `server_baseline_minimize_debian_packages`, and on virtual machines and containers
 `server_baseline_minimize_vm_packages`. It's off by default, because it purges
-packages that a host may rely on: try it with `--check --diff` first. The shared
-list takes the editors `nano` and `vim-tiny`, and the Ubuntu list `ed`, so
-install the editor you use, such as `vim`, with `server_baseline_packages`.
+packages that a host may rely on: try it with `--check --diff` first. Minimize
+takes the editors `nano`, `vim-tiny` on Debian and `ed` on Ubuntu, so install the
+editor you use, such as `vim`, with `server_baseline_packages`.
 
 **Close to a minimal Ubuntu install:** the Ubuntu list comes from comparing the
 package manifests of Ubuntu's standard and minimal cloud images for 24.04 and
@@ -153,11 +155,19 @@ package manifests of Ubuntu's standard and minimal cloud images for 24.04 and
 cloud images add that a server doesn't need: crash reporting, Landscape, the LXD
 stubs, Ubuntu Pro, multipathing and iSCSI, modem and USB handling, the
 cloud images' initramfs extras and overlayroot, the kernel tracing tools, telnet,
-small tools such as `ed`, `eject` and `time`, and the metapackages
-`ubuntu-minimal`, `ubuntu-server`, `ubuntu-server-minimal` and `ubuntu-standard`.
+small tools such as `ed` and `time`, and the metapackages `ubuntu-server`,
+`ubuntu-server-minimal` and `ubuntu-standard`, which, despite its name, pulls in
+snapd, apport, multipath-tools, open-iscsi and cloud-init.
 What a server needs to boot and run stays: `init`, `locales`, the initramfs
 tools, LVM, mdadm, cryptsetup, the file system tools and so on. Packages that only
 exist on one of the releases are skipped on the other.
+
+**ubuntu-minimal:** the metapackage of a minimal install stays, and with
+`server_baseline_ubuntu_minimal` it's installed, without its recommended packages.
+What it depends on is never purged: `vim-tiny`, `eject`, `debconf-i18n` and
+`ubuntu-pro-client` stay on Ubuntu. Release upgrades go by it, so they keep
+bringing in Ubuntu's base packages. Install `ubuntu-release-upgrader-core` again
+before a release upgrade.
 
 **Metapackages:** before a metapackage is purged, the installed packages it
 depends on or recommends are marked as manually installed, apart from the ones
@@ -182,6 +192,25 @@ to false to purge it, and with it every snap on the host.
 hypervisor's agent installed, `qemu-guest-agent` on KVM and `open-vm-tools` on
 VMware. With minimize, the other one is purged, and physical hosts get both
 purged.
+
+### Ubuntu Pro client
+
+`ubuntu-pro-client` stays, since `ubuntu-minimal` depends on it. With
+`server_baseline_ubuntu_pro: false`, the default, the role turns off everything it
+runs by itself, on hosts that aren't attached to Ubuntu Pro (no machine token in
+`/var/lib/ubuntu-advantage/private`):
+
+- masks and stops its units: `ubuntu-advantage.service`, `ua-timer.timer`,
+  `ua-timer.service`, `ua-reboot-cmds.service`, `esm-cache.service` and
+  `apt-news.service`
+- diverts its apt hooks, `/etc/apt/apt.conf.d/20apt-esm-hook.conf`, which show
+  apt news and the ESM messages, and its message of the day scripts, to
+  `.disabled` names that apt and run-parts skip. A diversion holds through
+  package upgrades.
+
+The `pro` command still works, so a host can still be attached. Once it is, or
+with `server_baseline_ubuntu_pro: true`, the role unmasks the units and removes
+the diversions again.
 
 ### Safe purging
 

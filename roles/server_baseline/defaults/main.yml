@@ -17,13 +17,13 @@ server_baseline_ubuntu_packages:
 # default, so that the role purges nothing a host might rely on.
 server_baseline_minimize: false
 
-# Purged with server_baseline_minimize on Debian and Ubuntu. Takes nano, vim-tiny
-# and, on Ubuntu, ed: install an editor such as vim with server_baseline_packages.
+# Purged with server_baseline_minimize on Debian and Ubuntu. With the Debian and
+# Ubuntu lists, takes nano, vim-tiny on Debian and ed on Ubuntu: install an editor
+# such as vim with server_baseline_packages.
 server_baseline_minimize_packages:
   - aptitude
   - aptitude-common
   - at
-  - debconf-i18n
   - eatmydata
   - exim4
   - exim4-base
@@ -41,17 +41,17 @@ server_baseline_minimize_packages:
   - ruby-rubygems
   - tnftp
   - tree
-  - vim-tiny
   - xauth
   - xdg-user-dirs
 
 # Purged with server_baseline_minimize on Ubuntu: what Ubuntu's server and cloud
 # images of 24.04 and 26.04 add to a minimal install, apart from what a server
-# needs to boot and run. The metapackages ubuntu-minimal, ubuntu-server and
-# ubuntu-standard go too, after the packages they pulled in are marked as manually
-# installed. Keep multipath-tools on hosts that use multipathing, such as with
-# iscsi_initiator_multipathd. open-iscsi is kept on hosts with iSCSI targets or
-# discovery records in /etc/iscsi, or iSCSI sessions.
+# needs to boot and run, and what ubuntu-minimal depends on. The metapackages
+# ubuntu-server, ubuntu-server-minimal and ubuntu-standard go too, after the
+# packages they pulled in are marked as manually installed. Keep multipath-tools
+# on hosts that use multipathing, such as with iscsi_initiator_multipathd.
+# open-iscsi is kept on hosts with iSCSI targets or discovery records in
+# /etc/iscsi, or iSCSI sessions.
 server_baseline_minimize_ubuntu_packages:
   - apport
   - apport-core-dump-handler
@@ -66,7 +66,6 @@ server_baseline_minimize_ubuntu_packages:
   - cloud-initramfs-dyn-netconf
   - command-not-found
   - ed
-  - eject
   - exfatprogs
   - fonts-lato
   - friendly-recovery
@@ -104,8 +103,6 @@ server_baseline_minimize_ubuntu_packages:
   - trace-cmd
   - ubuntu-advantage-tools
   - ubuntu-kernel-accessories
-  - ubuntu-minimal
-  - ubuntu-pro-client
   - ubuntu-pro-client-l10n
   - ubuntu-release-upgrader-core
   - ubuntu-server
@@ -121,9 +118,11 @@ server_baseline_minimize_ubuntu_packages:
 
 # Purged with server_baseline_minimize on Debian, including Raspberry Pi OS.
 server_baseline_minimize_debian_packages:
+  - debconf-i18n
   - raspinfo
   - reportbug
   - rpi-update
+  - vim-tiny
 
 # Purged with server_baseline_minimize on virtual machines and containers, which
 # have no hardware to manage.
@@ -133,6 +132,17 @@ server_baseline_minimize_vm_packages:
   - smartmontools
   - thermald
   - udisks2
+
+# Install ubuntu-minimal on Ubuntu, without its recommended packages: the
+# metapackage of a minimal install, which release upgrades go by. Its
+# dependencies are never purged. False leaves it alone.
+server_baseline_ubuntu_minimal: true
+
+# Let the Ubuntu Pro client run in the background on Ubuntu: its daemon and
+# timers, apt hooks, apt news and the ESM messages in the message of the day.
+# False turns all of those off, on hosts that aren't attached to Ubuntu Pro; the
+# pro command still works. Attached hosts always keep them.
+server_baseline_ubuntu_pro: false
 
 # Install snapd on Ubuntu, Canonical's package manager for snaps. False purges it,
 # and with it every snap on the host.

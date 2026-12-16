@@ -57,6 +57,15 @@
   register: __server_baseline_install_result
   when: __server_baseline_install | length > 0
 
+# Its recommendations include rsyslog, which server_baseline_rsyslog manages.
+- name: Install ubuntu-minimal
+  ansible.builtin.apt:
+    name: ubuntu-minimal
+    state: present
+    install_recommends: false
+  register: __server_baseline_ubuntu_minimal_result
+  when: __server_baseline_ubuntu_minimal | bool
+
 - name: Read the installed packages
   ansible.builtin.package_facts:
 

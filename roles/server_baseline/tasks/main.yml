@@ -59,6 +59,12 @@
 - name: Manage packages
   ansible.builtin.include_tasks: packages.yml
 
+- name: Configure the Ubuntu Pro client
+  ansible.builtin.include_tasks: ubuntu_pro.yml
+  when:
+    - __server_baseline_ubuntu | bool
+    - "'ubuntu-pro-client' in ansible_facts['packages']"
+
 - name: Set the host's domain name
   ansible.builtin.include_tasks: identity.yml
   when: server_baseline_domain | length > 0

@@ -32,11 +32,20 @@ minor_changes:
     ``ubuntu-release-upgrader-core`` is on the Ubuntu list: install it again for a
     release upgrade.
   - >-
+    server_baseline - ``server_baseline_ubuntu_minimal`` (default true) installs
+    ``ubuntu-minimal`` on Ubuntu, without its recommended packages. What it
+    depends on is never purged.
+  - >-
+    server_baseline - ``server_baseline_ubuntu_pro`` (default false) turns off the
+    Ubuntu Pro client's daemon, timers, apt hooks, apt news and message of the day
+    scripts on hosts that aren't attached to Ubuntu Pro, by masking its units and
+    diverting its files. Set it to true, or attach the host, to get them back.
+  - >-
     server_baseline - ``server_baseline_keep_packages`` lists packages that the role
     never purges. They and the packages in ``server_baseline_packages`` are marked
     as manually installed, so that autoremove keeps them.
   - >-
-    server_baseline - before the metapackages ``ubuntu-minimal``, ``ubuntu-server``,
+    server_baseline - before the metapackages ``ubuntu-server``,
     ``ubuntu-server-minimal`` and ``ubuntu-standard`` are purged, the packages they
     depend on or recommend are marked as manually installed.
   - >-

@@ -56,7 +56,6 @@ argument_specs:
           - aptitude
           - aptitude-common
           - at
-          - debconf-i18n
           - eatmydata
           - exim4
           - exim4-base
@@ -74,12 +73,12 @@ argument_specs:
           - ruby-rubygems
           - tnftp
           - tree
-          - vim-tiny
           - xauth
           - xdg-user-dirs
         description:
           - Packages to purge with O(server_baseline_minimize) on Debian and Ubuntu.
-          - They include the editors C(nano) and C(vim-tiny). Install another one, such as C(vim), with O(server_baseline_packages).
+          - With the Debian and Ubuntu lists, they take the editors C(nano), C(vim-tiny) on Debian and C(ed) on Ubuntu.
+          - Install another one, such as C(vim), with O(server_baseline_packages).
       server_baseline_minimize_ubuntu_packages:
         type: list
         elements: str
@@ -97,7 +96,6 @@ argument_specs:
           - cloud-initramfs-dyn-netconf
           - command-not-found
           - ed
-          - eject
           - exfatprogs
           - fonts-lato
           - friendly-recovery
@@ -135,8 +133,6 @@ argument_specs:
           - trace-cmd
           - ubuntu-advantage-tools
           - ubuntu-kernel-accessories
-          - ubuntu-minimal
-          - ubuntu-pro-client
           - ubuntu-pro-client-l10n
           - ubuntu-release-upgrader-core
           - ubuntu-server
@@ -152,20 +148,35 @@ argument_specs:
         description:
           - Packages to purge with O(server_baseline_minimize) on Ubuntu.
           - They bring a server or cloud image install of Ubuntu 24.04 or 26.04 close to a minimal install.
-          - The metapackages C(ubuntu-minimal), C(ubuntu-server), C(ubuntu-server-minimal) and C(ubuntu-standard) go too.
+          - The metapackages C(ubuntu-server), C(ubuntu-server-minimal) and C(ubuntu-standard) go too, but not what C(ubuntu-minimal) depends on.
           - Before that, the packages they pulled in are marked as manually installed, so that autoremove keeps them.
           - Leave out C(multipath-tools) on hosts that use multipathing, such as with the iscsi_initiator role's C(iscsi_initiator_multipathd).
           - C(open-iscsi) is kept on hosts with iSCSI targets or discovery records in C(/etc/iscsi), or iSCSI sessions.
       server_baseline_minimize_debian_packages:
         type: list
         elements: str
-        default: [raspinfo, reportbug, rpi-update]
+        default: [debconf-i18n, raspinfo, reportbug, rpi-update, vim-tiny]
         description: Packages to purge with O(server_baseline_minimize) on Debian, including Raspberry Pi OS.
       server_baseline_minimize_vm_packages:
         type: list
         elements: str
         default: [fwupd, fwupd-signed, smartmontools, thermald, udisks2]
         description: Packages to purge with O(server_baseline_minimize) on virtual machines and containers, which have no hardware to manage.
+      server_baseline_ubuntu_minimal:
+        type: bool
+        default: true
+        description:
+          - Install C(ubuntu-minimal) on Ubuntu, without its recommended packages. It's the metapackage of a minimal install, which release upgrades go by.
+          - Its dependencies are never purged. False leaves it alone.
+      server_baseline_ubuntu_pro:
+        type: bool
+        default: false
+        description:
+          - Let the Ubuntu Pro client run in the background on Ubuntu.
+          - That's its daemon and timers, apt hooks, apt news and ESM messages in the message of the day.
+          - False masks its units and diverts its apt hooks and message of the day scripts, on hosts that aren't attached to Ubuntu Pro.
+          - The C(pro) command still works.
+          - Hosts attached to Ubuntu Pro, and all hosts with true, get them back.
       server_baseline_snapd:
         type: bool
         default: true

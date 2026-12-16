@@ -93,6 +93,24 @@
       vars:
         __contents: "{{ __molecule_files['results'] | map(attribute='content') | map('b64decode') | list }}"
 
+    - name: Read the Ubuntu Pro client's state
+      ansible.builtin.command:
+        argv: [sh, -c, "systemctl is-enabled ua-timer.timer; dpkg-divert --list /etc/apt/apt.conf.d/20apt-esm-hook.conf"]
+      register: __molecule_pro
+      changed_when: false
+      failed_when: false
+      when: __molecule_ubuntu | bool
+
+    - name: Check that ubuntu-minimal is installed, and the Ubuntu Pro client turned off
+      ansible.builtin.assert:
+        that:
+          - "'ubuntu-minimal' in ansible_facts['packages']"
+          - "'ubuntu-pro-client' in ansible_facts['packages']"
+          - "'rsyslog' not in ansible_facts['packages']"
+          - __molecule_pro['stdout_lines'][0] == 'masked'
+          - __molecule_pro['stdout'] is search('20apt-esm-hook.conf.disabled')
+      when: __molecule_ubuntu | bool
+
     - name: Read whether the units are masked
       ansible.builtin.command:
         argv: [systemctl, is-enabled, ctrl-alt-del.target, debug-shell.service]
