@@ -30,9 +30,31 @@ __server_baseline_generic_kernel_packages:
   - linux-image-generic
   - linux-virtual
 
-# Packages that purging server_baseline_virtual_kernel_purged_packages may take
-# with it: the split firmware and the kernel-specific tools.
-__server_baseline_virtual_kernel_dependents: '^linux-(firmware|tools)-'
+# Packages that a purge may take with the packages it names: the split firmware
+# and the kernel-specific tools.
+__server_baseline_purge_dependents: '^linux-(firmware|tools)-'
+
+# Metapackages whose installed dependencies are marked as manually installed before
+# they're purged, so that autoremove keeps what they pulled in.
+__server_baseline_metapackages: [ubuntu-minimal, ubuntu-server, ubuntu-server-minimal, ubuntu-standard]
+
+# The guest agent of each hypervisor.
+__server_baseline_guest_agents:
+  kvm: qemu-guest-agent
+  VMware: open-vm-tools
+__server_baseline_guest_agent: >-
+  {{ __server_baseline_guest_agents[ansible_facts['virtualization_type']]
+     if server_baseline_guest_agent | bool
+        and ansible_facts['virtualization_role'] == 'guest'
+        and ansible_facts['virtualization_type'] in __server_baseline_guest_agents
+     else '' }}
+__server_baseline_guest_agents_purge: >-
+  {{ __server_baseline_guest_agents.values() | reject('equalto', __server_baseline_guest_agent) | list
+     if server_baseline_guest_agent | bool and not __server_baseline_container | bool
+     else [] }}
+
+# A host with iSCSI targets keeps open-iscsi, also when another playbook sets it up.
+__server_baseline_iscsi: "{{ (__server_baseline_iscsi_nodes['matched'] | default(0)) | int > 0 }}"
 
 # Containers, which have no console of their own.
 __server_baseline_container: >-
@@ -47,14 +69,21 @@ __server_baseline_install: >-
      + (server_baseline_ubuntu_packages if __server_baseline_ubuntu | bool else [])
      + (['sudo'] if server_baseline_sudo_timestamp_timeout is not none else [])
      + (['keyboard-configuration'] if __server_baseline_keyboard | bool else [])
-     + (server_baseline_docs_packages if server_baseline_docs | bool else []) }}
+     + (server_baseline_docs_packages if server_baseline_docs | bool else [])
+     + ([__server_baseline_guest_agent] if __server_baseline_guest_agent | length > 0 else []) }}
+
+# Installing or keeping a package wins over purging it.
+__server_baseline_keep: "{{ __server_baseline_install + server_baseline_keep_packages }}"
 
 __server_baseline_purge: >-
-  {{ server_baseline_purged_packages
+  {{ (server_baseline_purged_packages
      + (server_baseline_ubuntu_purged_packages if __server_baseline_ubuntu | bool else [])
      + (server_baseline_vm_purged_packages if ansible_facts['virtualization_role'] == 'guest' else [])
      + ([] if server_baseline_rsyslog | bool else ['rsyslog'])
-     + ([] if server_baseline_docs | bool else server_baseline_docs_packages) }}
+     + ([] if server_baseline_docs | bool else server_baseline_docs_packages)
+     + __server_baseline_guest_agents_purge)
+     | difference(__server_baseline_keep)
+     | difference(['open-iscsi'] if __server_baseline_iscsi | bool else []) }}
 
 # In check mode, packages the run would install aren't there yet.
 __server_baseline_pending: "{{ ansible_check_mode and __server_baseline_install_result is changed }}"

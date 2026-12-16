@@ -18,6 +18,10 @@
           - "'nano' not in ansible_facts['packages']"
           - "'rsyslog' not in ansible_facts['packages']"
           - "'man-db' not in ansible_facts['packages']"
+          - "'ed' in ansible_facts['packages'] or not __molecule_ubuntu | bool"
+          - "'time' not in ansible_facts['packages']"
+          # Containers aren't virtual machines, so they get no guest agent.
+          - "'qemu-guest-agent' not in ansible_facts['packages']"
           - "'manpages' not in ansible_facts['packages']"
           - "'info' not in ansible_facts['packages']"
           - "'python3-debian' in ansible_facts['packages'] or not __molecule_ubuntu | bool"

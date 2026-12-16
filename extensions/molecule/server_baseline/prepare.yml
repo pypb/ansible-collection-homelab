@@ -117,6 +117,12 @@
       ansible.builtin.apt:
         name: nano
 
+    # ed is kept with server_baseline_keep_packages, and time purged by default.
+    - name: Install Ubuntu packages for the role to keep and to purge
+      ansible.builtin.apt:
+        name: [ed, time]
+      when: inventory_hostname != 'baseline-debian13'
+
     # server_baseline_docs is false by default.
     - name: Install documentation for the role to purge
       ansible.builtin.apt:

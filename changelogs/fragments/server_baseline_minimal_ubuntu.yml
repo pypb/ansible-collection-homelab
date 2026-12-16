@@ -1,0 +1,30 @@
+---
+breaking_changes:
+  - >-
+    server_baseline - ``server_baseline_purged_packages`` and
+    ``server_baseline_ubuntu_purged_packages`` purge many more packages by default,
+    bringing a server or cloud image install of Ubuntu 24.04 or 26.04 close to a
+    minimal install. The Ubuntu list now also has the kernel tracing tools, which
+    ``server_baseline_virtual_kernel_purged_packages`` no longer has, and
+    ``ubuntu-release-upgrader-core``: install it again for a release upgrade.
+    Every purge is simulated first, and fails without purging anything if another
+    package would go with the listed ones.
+  - >-
+    server_baseline - a package in ``server_baseline_packages`` is no longer refused
+    when it's also on a purge list: installing wins.
+minor_changes:
+  - >-
+    server_baseline - ``server_baseline_keep_packages`` lists packages that the role
+    never purges. They and the packages in ``server_baseline_packages`` are marked
+    as manually installed, so that autoremove keeps them.
+  - >-
+    server_baseline - before the metapackages ``ubuntu-minimal``, ``ubuntu-server``,
+    ``ubuntu-server-minimal`` and ``ubuntu-standard`` are purged, the packages they
+    depend on or recommend are marked as manually installed.
+  - >-
+    server_baseline - ``server_baseline_guest_agent`` (default true) installs
+    ``qemu-guest-agent`` on KVM and ``open-vm-tools`` on VMware virtual machines,
+    and purges the other one, and on physical hosts both.
+  - >-
+    server_baseline - ``open-iscsi`` is kept on hosts with iSCSI targets in
+    ``/etc/iscsi/nodes``.

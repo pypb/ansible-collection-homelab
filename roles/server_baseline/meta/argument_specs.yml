@@ -23,8 +23,44 @@ argument_specs:
       server_baseline_purged_packages:
         type: list
         elements: str
+        default:
+          - aptitude
+          - aptitude-common
+          - at
+          - debconf-i18n
+          - eatmydata
+          - exim4
+          - exim4-base
+          - exim4-config
+          - exim4-daemon-light
+          - ftp
+          - logwatch
+          - manpages-dev
+          - mtr-tiny
+          - nano
+          - ntfs-3g
+          - packagekit
+          - rake
+          - raspinfo
+          - reportbug
+          - rpi-update
+          - ruby
+          - ruby-rubygems
+          - tnftp
+          - tree
+          - xauth
+          - xdg-user-dirs
+        description:
+          - Packages to purge.
+          - Installing a package, with O(server_baseline_packages), or keeping it, with O(server_baseline_keep_packages), wins over purging it.
+          - Before purging, the role simulates the purge, and fails without purging anything if another package would go with them.
+      server_baseline_keep_packages:
+        type: list
+        elements: str
         default: []
-        description: Packages to purge.
+        description:
+          - Packages that this role never purges, such as ones that other roles or people install.
+          - Those that are installed are marked as manually installed, as are the ones in O(server_baseline_packages), so that autoremove keeps them.
       server_baseline_ubuntu_packages:
         type: list
         elements: str
@@ -34,33 +70,91 @@ argument_specs:
         type: list
         elements: str
         default:
+          - apport
+          - apport-core-dump-handler
+          - apport-symptoms
+          - appstream
+          - bolt
+          - bpfcc-tools
+          - bpftool
+          - bpftrace
+          - byobu
+          - cloud-initramfs-copymods
+          - cloud-initramfs-dyn-netconf
+          - command-not-found
+          - ed
+          - eject
+          - exfatprogs
           - fonts-lato
           - friendly-recovery
+          - inetutils-telnet
+          - kpartx
           - landscape-common
+          - linux-perf
+          - linux-tools-common
           - lxd-agent-loader
           - lxd-installer
+          - modemmanager
+          - motd-news-config
           - multipath-tools
+          - numactl
+          - open-iscsi
           - os-prober
+          - overlayroot
+          - packagekit-tools
+          - pastebinit
           - plymouth
           - plymouth-theme-ubuntu-text
           - pollinate
+          - python3-commandnotfound
+          - run-one
+          - sg3-utils
+          - sg3-utils-udev
           - snapd
+          - software-properties-common
+          - sos
           - sosreport
+          - ssh-import-id
+          - tcl
+          - tcl8.6
+          - telnet
+          - time
+          - trace-cmd
           - ubuntu-advantage-tools
+          - ubuntu-kernel-accessories
+          - ubuntu-minimal
           - ubuntu-pro-client
+          - ubuntu-pro-client-l10n
+          - ubuntu-release-upgrader-core
+          - ubuntu-server
+          - ubuntu-server-minimal
+          - ubuntu-standard
           - ufw
           - update-manager-core
           - update-notifier-common
+          - usb-modeswitch
+          - usb-modeswitch-data
           - usbmuxd
+          - vim-tiny
+          - zerofree
         description:
-          - Packages to purge on Ubuntu.
+          - Packages to purge on Ubuntu, which bring a server or cloud image install of Ubuntu 24.04 or 26.04 close to a minimal install.
+          - The metapackages C(ubuntu-minimal), C(ubuntu-server), C(ubuntu-server-minimal) and C(ubuntu-standard) go too.
+          - Before that, the packages they pulled in are marked as manually installed, so that autoremove keeps them.
           - Purging C(snapd) removes every installed snap. Leave it out on hosts that use snaps.
           - Leave out C(multipath-tools) on hosts that use multipathing, such as with the iscsi_initiator role's C(iscsi_initiator_multipathd).
+          - C(open-iscsi) is kept on hosts with iSCSI targets in C(/etc/iscsi/nodes).
       server_baseline_vm_purged_packages:
         type: list
         elements: str
         default: [fwupd, fwupd-signed, smartmontools, thermald, udisks2]
         description: Packages to purge on virtual machines and containers, which have no hardware to manage.
+      server_baseline_guest_agent:
+        type: bool
+        default: true
+        description:
+          - Install the hypervisor's guest agent on virtual machines, C(qemu-guest-agent) on KVM and C(open-vm-tools) on VMware, and purge the other one.
+          - Physical hosts get both purged. Containers are left alone. False manages neither.
       server_baseline_virtual_kernel:
         type: bool
         default: false
@@ -73,11 +167,11 @@ argument_specs:
       server_baseline_virtual_kernel_purged_packages:
         type: list
         elements: str
-        default: [linux-firmware, linux-perf, linux-tools-common, ubuntu-kernel-accessories]
+        default: [linux-firmware]
         description:
           - Packages to purge with O(server_baseline_virtual_kernel), also on hosts that run C(linux-image-virtual) already.
-          - The default is the firmware, and the tracing tools (bpftrace, bpfcc, perf) that Ubuntu installs by default.
-          - With O(server_baseline_autoremove), apt purges the packages they pulled in.
+          - With O(server_baseline_autoremove), apt purges the split firmware packages too.
+          - The tracing tools are in O(server_baseline_ubuntu_purged_packages).
       server_baseline_docs:
         type: bool
         default: false

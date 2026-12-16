@@ -1,33 +1,118 @@
 ---
-# Packages to install and to purge on every host.
+# Packages to install and to purge on every host. Installing a package wins over
+# purging it, so a package in server_baseline_packages is never purged.
 server_baseline_packages: []
-server_baseline_purged_packages: []
+server_baseline_purged_packages:
+  - aptitude
+  - aptitude-common
+  - at
+  - debconf-i18n
+  - eatmydata
+  - exim4
+  - exim4-base
+  - exim4-config
+  - exim4-daemon-light
+  - ftp
+  - logwatch
+  - manpages-dev
+  - mtr-tiny
+  - nano
+  - ntfs-3g
+  - packagekit
+  - rake
+  - raspinfo
+  - reportbug
+  - rpi-update
+  - ruby
+  - ruby-rubygems
+  - tnftp
+  - tree
+  - xauth
+  - xdg-user-dirs
 
-# Packages to install and to purge on Ubuntu only. Purging snapd removes every
-# snap. Keep multipath-tools on hosts that use multipathing, such as with
-# iscsi_initiator_multipathd.
+# Packages to keep: never purged by this role, and marked as manually installed so
+# that autoremove keeps them too. For packages that other roles or people install.
+server_baseline_keep_packages: []
+
+# Packages to install and to purge on Ubuntu only. The purged packages bring a
+# server or cloud image install of Ubuntu 24.04 or 26.04 close to a minimal
+# install: what the server and cloud images add, apart from what a server needs to
+# boot and run. The metapackages ubuntu-minimal, ubuntu-server and ubuntu-standard
+# go too, after the packages they pulled in are marked as manually installed.
+# Purging snapd removes every snap. Keep multipath-tools on hosts that use
+# multipathing, such as with iscsi_initiator_multipathd. open-iscsi is kept on
+# hosts with iSCSI targets in /etc/iscsi/nodes.
 server_baseline_ubuntu_packages:
   - python3-debian
   - ssl-cert
 server_baseline_ubuntu_purged_packages:
+  - apport
+  - apport-core-dump-handler
+  - apport-symptoms
+  - appstream
+  - bolt
+  - bpfcc-tools
+  - bpftool
+  - bpftrace
+  - byobu
+  - cloud-initramfs-copymods
+  - cloud-initramfs-dyn-netconf
+  - command-not-found
+  - ed
+  - eject
+  - exfatprogs
   - fonts-lato
   - friendly-recovery
+  - inetutils-telnet
+  - kpartx
   - landscape-common
+  - linux-perf
+  - linux-tools-common
   - lxd-agent-loader
   - lxd-installer
+  - modemmanager
+  - motd-news-config
   - multipath-tools
+  - numactl
+  - open-iscsi
   - os-prober
+  - overlayroot
+  - packagekit-tools
+  - pastebinit
   - plymouth
   - plymouth-theme-ubuntu-text
   - pollinate
+  - python3-commandnotfound
+  - run-one
+  - sg3-utils
+  - sg3-utils-udev
   - snapd
+  - software-properties-common
+  - sos
   - sosreport
+  - ssh-import-id
+  - tcl
+  - tcl8.6
+  - telnet
+  - time
+  - trace-cmd
   - ubuntu-advantage-tools
+  - ubuntu-kernel-accessories
+  - ubuntu-minimal
   - ubuntu-pro-client
+  - ubuntu-pro-client-l10n
+  - ubuntu-release-upgrader-core
+  - ubuntu-server
+  - ubuntu-server-minimal
+  - ubuntu-standard
   - ufw
   - update-manager-core
   - update-notifier-common
+  - usb-modeswitch
+  - usb-modeswitch-data
   - usbmuxd
+  - vim-tiny
+  - zerofree
 
 # Packages to purge on virtual machines and containers, which have no hardware to manage.
 server_baseline_vm_purged_packages:
@@ -36,6 +121,11 @@ server_baseline_vm_purged_packages:
   - smartmontools
   - thermald
   - udisks2
+
+# Install the guest agent of the hypervisor on virtual machines, qemu-guest-agent
+# on KVM and open-vm-tools on VMware, and purge the other one, on physical hosts
+# both. Containers are left alone. False manages neither.
+server_baseline_guest_agent: true
 
 # On virtual machines with Ubuntu 26.04 or later, replace the generic kernel
 # metapackages with linux-image-virtual: the same kernel and modules, without the
@@ -46,14 +136,10 @@ server_baseline_vm_purged_packages:
 server_baseline_virtual_kernel: false
 
 # Purged with the switch, and on hosts that run linux-image-virtual already, such
-# as ones upgraded from an earlier release: the firmware, and the tracing tools
-# (bpftrace, bpfcc, perf) that Ubuntu installs by default. With
-# server_baseline_autoremove, apt purges the packages they pulled in.
+# as ones upgraded from an earlier release. With server_baseline_autoremove, apt
+# purges the split firmware packages too.
 server_baseline_virtual_kernel_purged_packages:
   - linux-firmware
-  - linux-perf
-  - linux-tools-common
-  - ubuntu-kernel-accessories
 
 # Install the documentation readers and pages: man and the manual pages, and the
 # info reader. False purges them, so that man and info are gone.

@@ -38,13 +38,15 @@ keep motd-news as it is.
 
 | Variable | Default | Description |
 |---|---|---|
-| `server_baseline_packages` | `[]` | Packages to install |
-| `server_baseline_purged_packages` | `[]` | Packages to purge |
+| `server_baseline_packages` | `[]` | Packages to install. They're never purged, and they're marked as manually installed |
+| `server_baseline_purged_packages` | aptitude, at, exim4, logwatch, nano, ruby, tree, X11 and FTP clients and other packages | Packages to purge. See [Packages](#packages) |
+| `server_baseline_keep_packages` | `[]` | Packages never to purge, marked as manually installed so that autoremove keeps them. See [Packages](#packages) |
 | `server_baseline_ubuntu_packages` | `[python3-debian, ssl-cert]` | Packages to install on Ubuntu |
-| `server_baseline_ubuntu_purged_packages` | Landscape, LXD stubs, multipath-tools, os-prober, Plymouth, pollinate, snapd, sosreport, ufw, Ubuntu Pro, update-notifier and other packages | Packages to purge on Ubuntu. Purging snapd removes every snap. Leave out snapd on hosts that use snaps, and multipath-tools on hosts that use multipathing |
+| `server_baseline_ubuntu_purged_packages` | What the server and cloud images add to a minimal install: apport, Landscape, LXD stubs, multipath-tools, snapd, Ubuntu Pro, the tracing tools, the metapackages and other packages | Packages to purge on Ubuntu. See [Packages](#packages). Purging snapd removes every snap. Leave out snapd on hosts that use snaps, and multipath-tools on hosts that use multipathing |
 | `server_baseline_vm_purged_packages` | fwupd, smartmontools, thermald, udisks2 | Packages to purge on virtual machines and containers |
+| `server_baseline_guest_agent` | `true` | Install the hypervisor's guest agent on virtual machines, `qemu-guest-agent` on KVM and `open-vm-tools` on VMware, and purge the other one; on physical hosts both |
 | `server_baseline_virtual_kernel` | `false` | On virtual machines with Ubuntu 26.04 or later, replace the generic kernel with `linux-image-virtual`. See [Virtual kernel](#virtual-kernel) |
-| `server_baseline_virtual_kernel_purged_packages` | linux-firmware, linux-perf, linux-tools-common, ubuntu-kernel-accessories | Packages to purge with `server_baseline_virtual_kernel`, also on hosts that run `linux-image-virtual` already |
+| `server_baseline_virtual_kernel_purged_packages` | `[linux-firmware]` | Packages to purge with `server_baseline_virtual_kernel`, also on hosts that run `linux-image-virtual` already |
 | `server_baseline_docs` | `false` | Install the manual pages and the info reader. `false` purges them, with the packages that depend on them, such as `manpages-dev` |
 | `server_baseline_docs_packages` | `[info, man-db, manpages]` | Documentation packages that `server_baseline_docs` installs or purges |
 | `server_baseline_autoremove` | `false` | Purge the packages nothing depends on any more |
@@ -122,6 +124,47 @@ and settings as they are.
         server_baseline_grub_terminals: [console, serial]
 ```
 
+## Packages
+
+The packages in `server_baseline_packages` are installed, and the ones in
+`server_baseline_purged_packages`, `server_baseline_ubuntu_purged_packages` on
+Ubuntu and `server_baseline_vm_purged_packages` on virtual machines and containers
+are purged. Installing a package wins over purging it.
+
+**Close to a minimal Ubuntu install:** the Ubuntu list comes from comparing the
+package manifests of Ubuntu's standard and minimal cloud images for 24.04 and
+26.04 with a minimal install from the server ISO. It holds what the server and
+cloud images add that a server doesn't need: crash reporting, Landscape, the LXD
+stubs, snapd, Ubuntu Pro, multipathing and iSCSI, modem and USB handling, the
+cloud images' initramfs extras and overlayroot, the kernel tracing tools, telnet,
+`vim-tiny`, small tools such as `ed`, `eject` and `time`, and the metapackages
+`ubuntu-minimal`, `ubuntu-server`, `ubuntu-server-minimal` and `ubuntu-standard`.
+What a server needs to boot and run stays: `init`, `locales`, the initramfs
+tools, LVM, mdadm, cryptsetup, the file system tools and so on. Packages that only
+exist on one of the releases are skipped on the other.
+
+**Metapackages:** before a metapackage is purged, the installed packages it
+depends on or recommends are marked as manually installed, apart from the ones
+being purged, so that autoremove keeps them.
+
+**Wanted packages:** a package that another role or a person installs stays,
+unless it's on one of the lists. Add those to `server_baseline_keep_packages`, in
+the host's or group's variables: the role never purges them, and marks them as
+manually installed, like the ones in `server_baseline_packages`, so that
+autoremove keeps them even when what pulled them in is purged. `open-iscsi` is
+kept on hosts with iSCSI targets in `/etc/iscsi/nodes`, such as ones that the
+iscsi_initiator role sets up.
+
+**Guest agents:** with `server_baseline_guest_agent`, a virtual machine gets its
+hypervisor's agent installed, `qemu-guest-agent` on KVM and `open-vm-tools` on
+VMware, and the other one purged. Physical hosts get both purged.
+
+**Safe purging:** only installed packages are purged. The role first simulates the
+purge with `apt-get --simulate`, and fails without purging anything if any other
+package would go with them, apart from the `linux-firmware-*` and `linux-tools-*`
+packages that depend on them. Add those packages to `server_baseline_keep_packages`
+to keep them.
+
 ## Virtual kernel
 
 On Ubuntu, `linux-image-virtual` depends on the same `-generic` kernel image and
@@ -134,13 +177,11 @@ With `server_baseline_virtual_kernel: true`, the role installs
 `linux-image-virtual` and purges `linux-generic`, `linux-image-generic`,
 `linux-headers-generic`, `linux-virtual`, `linux-headers-virtual` and
 `linux-image-extra-virtual`, with the packages in
-`server_baseline_virtual_kernel_purged_packages`: by default `linux-firmware`
-and the tracing tools that Ubuntu installs by default (`ubuntu-kernel-accessories`,
-`linux-tools-common`, `linux-perf`). Those are also purged on hosts that run
-`linux-image-virtual` already, such as ones upgraded from an earlier release, where
-autoremove leaves them since they're installed by hand or by a metapackage. With
-`server_baseline_autoremove`, apt then purges the split firmware packages, the
-microcode, the tools they pulled in and the old headers. The headers of the running and
+`server_baseline_virtual_kernel_purged_packages`, by default `linux-firmware`.
+That is also purged on hosts that run `linux-image-virtual` already, such as ones
+upgraded from an earlier release, where autoremove leaves it since it's installed
+by hand or by a metapackage. With `server_baseline_autoremove`, apt then purges the
+split firmware packages, the microcode and the old headers. The headers of the running and
 newest kernels are protected from autoremove: purge them by hand once.
 
 The kernel itself doesn't change, so no reboot is needed. Nothing is done:

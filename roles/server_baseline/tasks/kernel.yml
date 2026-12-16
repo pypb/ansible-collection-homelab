@@ -16,7 +16,8 @@
     __server_baseline_installed: "{{ ansible_facts['packages'].keys() | list }}"
     __server_baseline_generic_installed: "{{ __server_baseline_generic_kernel_packages | intersect(__server_baseline_installed) }}"
     __server_baseline_kernel_purge: >-
-      {{ (__server_baseline_generic_kernel_packages + server_baseline_virtual_kernel_purged_packages)
+      {{ (__server_baseline_generic_kernel_packages
+          + (server_baseline_virtual_kernel_purged_packages | difference(__server_baseline_keep)))
          | intersect(__server_baseline_installed) }}
   # Only hosts on the generic or the virtual kernel metapackages. HWE kernels
   # follow a newer series than linux-image-virtual, DKMS needs the headers, and
@@ -52,7 +53,7 @@
         __server_baseline_kernel_unexpected: >-
           {{ __server_baseline_kernel_removed
              | difference(__server_baseline_kernel_purge)
-             | reject('match', __server_baseline_virtual_kernel_dependents) | list }}
+             | reject('match', __server_baseline_purge_dependents) | list }}
       ansible.builtin.assert:
         that: __server_baseline_kernel_unexpected | length == 0
         fail_msg: >-
