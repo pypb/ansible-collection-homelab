@@ -72,7 +72,8 @@ __server_baseline_install: >-
      + (['sudo'] if server_baseline_sudo_timestamp_timeout is not none else [])
      + (['keyboard-configuration'] if __server_baseline_keyboard | bool else [])
      + (server_baseline_docs_packages if server_baseline_docs | bool else [])
-     + ([__server_baseline_guest_agent] if __server_baseline_guest_agent | length > 0 else []) }}
+     + ([__server_baseline_guest_agent] if __server_baseline_guest_agent | length > 0 else [])
+     + (['snapd'] if server_baseline_snapd | bool and __server_baseline_ubuntu | bool else []) }}
 
 # Installing or keeping a package wins over purging it.
 __server_baseline_keep: "{{ __server_baseline_install + server_baseline_keep_packages }}"
@@ -83,7 +84,8 @@ __server_baseline_purge: >-
      + (server_baseline_vm_purged_packages if ansible_facts['virtualization_role'] == 'guest' else [])
      + ([] if server_baseline_rsyslog | bool else ['rsyslog'])
      + ([] if server_baseline_docs | bool else server_baseline_docs_packages)
-     + __server_baseline_guest_agents_purge)
+     + __server_baseline_guest_agents_purge
+     + (['snapd'] if __server_baseline_ubuntu | bool and not server_baseline_snapd | bool else []))
      | difference(__server_baseline_keep)
      | difference(['open-iscsi'] if __server_baseline_iscsi | bool else []) }}
 

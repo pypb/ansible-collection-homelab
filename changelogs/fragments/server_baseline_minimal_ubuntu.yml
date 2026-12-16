@@ -14,6 +14,10 @@ breaking_changes:
     when it's also on a purge list: installing wins.
 minor_changes:
   - >-
+    server_baseline - ``server_baseline_snapd`` (default false) installs snapd on
+    Ubuntu, or purges it with every snap, as before. It's no longer in
+    ``server_baseline_ubuntu_purged_packages``.
+  - >-
     server_baseline - ``server_baseline_keep_packages`` lists packages that the role
     never purges. They and the packages in ``server_baseline_packages`` are marked
     as manually installed, so that autoremove keeps them.

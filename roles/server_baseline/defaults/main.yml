@@ -39,8 +39,7 @@ server_baseline_keep_packages: []
 # install: what the server and cloud images add, apart from what a server needs to
 # boot and run. The metapackages ubuntu-minimal, ubuntu-server and ubuntu-standard
 # go too, after the packages they pulled in are marked as manually installed.
-# Purging snapd removes every snap. Keep multipath-tools on hosts that use
-# multipathing, such as with iscsi_initiator_multipathd. open-iscsi is kept on
+# Keep multipath-tools on hosts that use multipathing, such as with iscsi_initiator_multipathd. open-iscsi is kept on
 # hosts with iSCSI targets or discovery records in /etc/iscsi, or iSCSI sessions.
 server_baseline_ubuntu_packages:
   - python3-debian
@@ -86,7 +85,6 @@ server_baseline_ubuntu_purged_packages:
   - run-one
   - sg3-utils
   - sg3-utils-udev
-  - snapd
   - software-properties-common
   - sos
   - sosreport
@@ -121,6 +119,10 @@ server_baseline_vm_purged_packages:
   - smartmontools
   - thermald
   - udisks2
+
+# Install snapd on Ubuntu, Canonical's package manager for snaps. False purges it,
+# and with it every snap on the host.
+server_baseline_snapd: false
 
 # Install the guest agent of the hypervisor on virtual machines, qemu-guest-agent
 # on KVM and open-vm-tools on VMware, and purge the other one, on physical hosts

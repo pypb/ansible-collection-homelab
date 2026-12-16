@@ -42,8 +42,9 @@ keep motd-news as it is.
 | `server_baseline_purged_packages` | aptitude, at, exim4, logwatch, nano, ruby, tree, X11 and FTP clients and other packages | Packages to purge. See [Packages](#packages) |
 | `server_baseline_keep_packages` | `[]` | Packages never to purge, marked as manually installed so that autoremove keeps them. See [Packages](#packages) |
 | `server_baseline_ubuntu_packages` | `[python3-debian, ssl-cert]` | Packages to install on Ubuntu |
-| `server_baseline_ubuntu_purged_packages` | What the server and cloud images add to a minimal install: apport, Landscape, LXD stubs, multipath-tools, snapd, Ubuntu Pro, the tracing tools, the metapackages and other packages | Packages to purge on Ubuntu. See [Packages](#packages). Purging snapd removes every snap. Leave out snapd on hosts that use snaps, and multipath-tools on hosts that use multipathing |
+| `server_baseline_ubuntu_purged_packages` | What the server and cloud images add to a minimal install: apport, Landscape, LXD stubs, multipath-tools, Ubuntu Pro, the tracing tools, the metapackages and other packages | Packages to purge on Ubuntu. See [Packages](#packages). Leave out multipath-tools on hosts that use multipathing |
 | `server_baseline_vm_purged_packages` | fwupd, smartmontools, thermald, udisks2 | Packages to purge on virtual machines and containers |
+| `server_baseline_snapd` | `false` | Install snapd on Ubuntu. `false` purges it, and with it every snap |
 | `server_baseline_guest_agent` | `true` | Install the hypervisor's guest agent on virtual machines, `qemu-guest-agent` on KVM and `open-vm-tools` on VMware, and purge the other one; on physical hosts both |
 | `server_baseline_virtual_kernel` | `false` | On virtual machines with Ubuntu 26.04 or later, replace the generic kernel with `linux-image-virtual`. See [Virtual kernel](#virtual-kernel) |
 | `server_baseline_virtual_kernel_purged_packages` | `[linux-firmware]` | Packages to purge with `server_baseline_virtual_kernel`, also on hosts that run `linux-image-virtual` already |
@@ -135,7 +136,7 @@ are purged. Installing a package wins over purging it.
 package manifests of Ubuntu's standard and minimal cloud images for 24.04 and
 26.04 with a minimal install from the server ISO. It holds what the server and
 cloud images add that a server doesn't need: crash reporting, Landscape, the LXD
-stubs, snapd, Ubuntu Pro, multipathing and iSCSI, modem and USB handling, the
+stubs, Ubuntu Pro, multipathing and iSCSI, modem and USB handling, the
 cloud images' initramfs extras and overlayroot, the kernel tracing tools, telnet,
 `vim-tiny`, small tools such as `ed`, `eject` and `time`, and the metapackages
 `ubuntu-minimal`, `ubuntu-server`, `ubuntu-server-minimal` and `ubuntu-standard`.
@@ -157,6 +158,10 @@ hosts with targets in `/etc/iscsi/nodes` or discovery records in
 `/etc/iscsi/send_targets`, which stay on disk while iSCSI is down, or with sessions
 in `/sys/class/iscsi_session`. Whether open-iscsi is enabled says nothing, since
 Ubuntu enables it wherever it's installed.
+
+**snapd:** Canonical's package manager for snaps has its own setting,
+`server_baseline_snapd`. By default it's purged, and with it every snap on the
+host. Set it to true on hosts that use snaps.
 
 **Guest agents:** with `server_baseline_guest_agent`, a virtual machine gets its
 hypervisor's agent installed, `qemu-guest-agent` on KVM and `open-vm-tools` on
