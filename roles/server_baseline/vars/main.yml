@@ -32,9 +32,10 @@ __server_baseline_generic_kernel_packages:
   - linux-image-generic
   - linux-virtual
 
-# Packages that a purge may take with the packages it names: the split firmware
-# and the kernel-specific tools.
-__server_baseline_purge_dependents: '^linux-(firmware|tools)-'
+# Packages that a purge may take with the packages it names: the split firmware,
+# and the tools of each kernel, linux-tools-* and those of other kernel flavours,
+# such as linux-raspi-tools-* or linux-aws-tools-*.
+__server_baseline_purge_dependents: '^linux-(firmware-|([a-z0-9.]+-)*tools-)'
 
 # Metapackages whose installed dependencies are marked as manually installed before
 # they're purged, so that autoremove keeps what they pulled in.
