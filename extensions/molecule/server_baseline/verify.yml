@@ -10,6 +10,16 @@
     - name: Read package facts
       ansible.builtin.package_facts:
 
+    - name: Find what autoremove would still remove
+      ansible.builtin.command:
+        argv: [apt-get, --simulate, autoremove]
+      register: __molecule_autoremove
+      changed_when: false
+
+    - name: Check that autoremove left nothing behind
+      ansible.builtin.assert:
+        that: __molecule_autoremove['stdout'] is search('^0 upgraded, 0 newly installed, 0 to remove', multiline=true)
+
     - name: Check packages were installed and purged
       ansible.builtin.assert:
         that:
@@ -20,6 +30,8 @@
           - "'man-db' not in ansible_facts['packages']"
           - "'ed' in ansible_facts['packages'] or not __molecule_ubuntu | bool"
           - "'time' not in ansible_facts['packages']"
+          - "'trace-cmd' not in ansible_facts['packages']"
+          - "'libtracefs1' not in ansible_facts['packages']"
           # Containers aren't virtual machines, so they get no guest agent.
           - "'qemu-guest-agent' not in ansible_facts['packages']"
           - "'manpages' not in ansible_facts['packages']"

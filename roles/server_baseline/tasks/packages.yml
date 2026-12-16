@@ -148,10 +148,14 @@
   ansible.builtin.include_tasks: kernel.yml
   when: __server_baseline_virtual_kernel | bool
 
+# With update_cache or cache_valid_time, such as from module_defaults, the apt
+# module returns after the cache check, without autoremoving.
 - name: Remove packages that nothing depends on any more
   ansible.builtin.apt:
     autoremove: true
     purge: true
+    update_cache: false
+    cache_valid_time: 0
   when: server_baseline_autoremove | bool
 
 - name: Empty the package cache
