@@ -39,13 +39,15 @@ keep motd-news as it is.
 | Variable | Default | Description |
 |---|---|---|
 | `server_baseline_packages` | `[]` | Packages to install. They're never purged, and they're marked as manually installed |
-| `server_baseline_purged_packages` | aptitude, at, exim4, logwatch, nano, ruby, tree, X11 and FTP clients and other packages | Packages to purge. See [Packages](#packages) |
+| `server_baseline_purged_packages` | `[]` | Packages to purge. See [Packages](#packages) |
 | `server_baseline_keep_packages` | `[]` | Packages never to purge, marked as manually installed so that autoremove keeps them. See [Packages](#packages) |
 | `server_baseline_ubuntu_packages` | `[python3-debian, ssl-cert]` | Packages to install on Ubuntu |
-| `server_baseline_ubuntu_purged_packages` | What the server and cloud images add to a minimal install: apport, Landscape, LXD stubs, multipath-tools, Ubuntu Pro, the tracing tools, the metapackages and other packages | Packages to purge on Ubuntu. See [Packages](#packages). Leave out multipath-tools on hosts that use multipathing |
-| `server_baseline_vm_purged_packages` | fwupd, smartmontools, thermald, udisks2 | Packages to purge on virtual machines and containers |
-| `server_baseline_snapd` | `false` | Install snapd on Ubuntu. `false` purges it, and with it every snap |
-| `server_baseline_guest_agent` | `true` | Install the hypervisor's guest agent on virtual machines, `qemu-guest-agent` on KVM and `open-vm-tools` on VMware, and purge the other one; on physical hosts both |
+| `server_baseline_minimize` | `false` | Bring the host close to a minimal install, by purging the three lists below. See [Minimize](#minimize) |
+| `server_baseline_minimize_packages` | aptitude, at, exim4, logwatch, nano, ruby, tree, X11 and FTP clients and other packages | Packages to purge with `server_baseline_minimize` |
+| `server_baseline_minimize_ubuntu_packages` | What the server and cloud images add to a minimal install: apport, Landscape, LXD stubs, multipath-tools, Ubuntu Pro, the tracing tools, the metapackages and other packages | Packages to purge with `server_baseline_minimize` on Ubuntu. Leave out multipath-tools on hosts that use multipathing |
+| `server_baseline_minimize_vm_packages` | fwupd, smartmontools, thermald, udisks2 | Packages to purge with `server_baseline_minimize` on virtual machines and containers |
+| `server_baseline_snapd` | `true` | Install snapd on Ubuntu. `false` purges it, and with it every snap |
+| `server_baseline_guest_agent` | `true` | Install the hypervisor's guest agent on virtual machines, `qemu-guest-agent` on KVM and `open-vm-tools` on VMware. With `server_baseline_minimize`, purge the other one, and on physical hosts both |
 | `server_baseline_virtual_kernel` | `false` | On virtual machines with Ubuntu 26.04 or later, replace the generic kernel with `linux-image-virtual`. See [Virtual kernel](#virtual-kernel) |
 | `server_baseline_virtual_kernel_purged_packages` | `[linux-firmware]` | Packages to purge with `server_baseline_virtual_kernel`, also on hosts that run `linux-image-virtual` already |
 | `server_baseline_docs` | `false` | Install the manual pages and the info reader. `false` purges them, with the packages that depend on them, such as `manpages-dev` |
@@ -128,9 +130,18 @@ and settings as they are.
 ## Packages
 
 The packages in `server_baseline_packages` are installed, and the ones in
-`server_baseline_purged_packages`, `server_baseline_ubuntu_purged_packages` on
-Ubuntu and `server_baseline_vm_purged_packages` on virtual machines and containers
-are purged. Installing a package wins over purging it.
+`server_baseline_purged_packages` are purged. Installing a package wins over
+purging it. By default the role purges nothing else, apart from the docs
+(`server_baseline_docs`) and rsyslog (`server_baseline_rsyslog`) when those are
+turned off.
+
+### Minimize
+
+With `server_baseline_minimize: true`, the role also purges
+`server_baseline_minimize_packages`, on Ubuntu
+`server_baseline_minimize_ubuntu_packages`, and on virtual machines and containers
+`server_baseline_minimize_vm_packages`. It's off by default, because it purges
+packages that a host may rely on: try it with `--check --diff` first.
 
 **Close to a minimal Ubuntu install:** the Ubuntu list comes from comparing the
 package manifests of Ubuntu's standard and minimal cloud images for 24.04 and
@@ -149,7 +160,7 @@ depends on or recommends are marked as manually installed, apart from the ones
 being purged, so that autoremove keeps them.
 
 **Wanted packages:** a package that another role or a person installs stays,
-unless it's on one of the lists. Add those to `server_baseline_keep_packages`, in
+unless it's on one of the lists. Add the ones you want on a list to `server_baseline_keep_packages`, in
 the host's or group's variables: the role never purges them, and marks them as
 manually installed, like the ones in `server_baseline_packages`, so that
 autoremove keeps them even when what pulled them in is purged. `open-iscsi` is
@@ -160,14 +171,17 @@ in `/sys/class/iscsi_session`. Whether open-iscsi is enabled says nothing, since
 Ubuntu enables it wherever it's installed.
 
 **snapd:** Canonical's package manager for snaps has its own setting,
-`server_baseline_snapd`. By default it's purged, and with it every snap on the
-host. Set it to true on hosts that use snaps.
+`server_baseline_snapd`, separate from minimize. By default it's installed. Set it
+to false to purge it, and with it every snap on the host.
 
 **Guest agents:** with `server_baseline_guest_agent`, a virtual machine gets its
 hypervisor's agent installed, `qemu-guest-agent` on KVM and `open-vm-tools` on
-VMware, and the other one purged. Physical hosts get both purged.
+VMware. With minimize, the other one is purged, and physical hosts get both
+purged.
 
-**Safe purging:** only installed packages are purged. The role first simulates the
+### Safe purging
+
+Only installed packages are purged. The role first simulates the
 purge with `apt-get --simulate`, and fails without purging anything if any other
 package would go with them, apart from the `linux-firmware-*` and `linux-tools-*`
 packages that depend on them. Add those packages to `server_baseline_keep_packages`

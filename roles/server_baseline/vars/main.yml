@@ -53,6 +53,12 @@ __server_baseline_guest_agents_purge: >-
      if server_baseline_guest_agent | bool and not __server_baseline_container | bool
      else [] }}
 
+__server_baseline_minimize_purge: >-
+  {{ server_baseline_minimize_packages
+     + (server_baseline_minimize_ubuntu_packages if __server_baseline_ubuntu | bool else [])
+     + (server_baseline_minimize_vm_packages if ansible_facts['virtualization_role'] == 'guest' else [])
+     + __server_baseline_guest_agents_purge }}
+
 # A host with iSCSI targets, discovery records or sessions keeps open-iscsi, also
 # when another playbook sets it up.
 __server_baseline_iscsi_paths: [/etc/iscsi/nodes, /etc/iscsi/send_targets, /sys/class/iscsi_session]
@@ -80,11 +86,9 @@ __server_baseline_keep: "{{ __server_baseline_install + server_baseline_keep_pac
 
 __server_baseline_purge: >-
   {{ (server_baseline_purged_packages
-     + (server_baseline_ubuntu_purged_packages if __server_baseline_ubuntu | bool else [])
-     + (server_baseline_vm_purged_packages if ansible_facts['virtualization_role'] == 'guest' else [])
+     + (__server_baseline_minimize_purge if server_baseline_minimize | bool else [])
      + ([] if server_baseline_rsyslog | bool else ['rsyslog'])
      + ([] if server_baseline_docs | bool else server_baseline_docs_packages)
-     + __server_baseline_guest_agents_purge
      + (['snapd'] if __server_baseline_ubuntu | bool and not server_baseline_snapd | bool else []))
      | difference(__server_baseline_keep)
      | difference(['open-iscsi'] if __server_baseline_iscsi | bool else []) }}

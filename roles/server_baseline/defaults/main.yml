@@ -2,7 +2,23 @@
 # Packages to install and to purge on every host. Installing a package wins over
 # purging it, so a package in server_baseline_packages is never purged.
 server_baseline_packages: []
-server_baseline_purged_packages:
+server_baseline_purged_packages: []
+
+# Packages to keep: never purged by this role, and marked as manually installed so
+# that autoremove keeps them too. For packages that other roles or people install.
+server_baseline_keep_packages: []
+
+# Packages to install on Ubuntu only.
+server_baseline_ubuntu_packages:
+  - python3-debian
+  - ssl-cert
+
+# Bring the host close to a minimal install by purging the packages below. Off by
+# default, so that the role purges nothing a host might rely on.
+server_baseline_minimize: false
+
+# Purged with server_baseline_minimize on every host.
+server_baseline_minimize_packages:
   - aptitude
   - aptitude-common
   - at
@@ -30,21 +46,14 @@ server_baseline_purged_packages:
   - xauth
   - xdg-user-dirs
 
-# Packages to keep: never purged by this role, and marked as manually installed so
-# that autoremove keeps them too. For packages that other roles or people install.
-server_baseline_keep_packages: []
-
-# Packages to install and to purge on Ubuntu only. The purged packages bring a
-# server or cloud image install of Ubuntu 24.04 or 26.04 close to a minimal
-# install: what the server and cloud images add, apart from what a server needs to
-# boot and run. The metapackages ubuntu-minimal, ubuntu-server and ubuntu-standard
-# go too, after the packages they pulled in are marked as manually installed.
-# Keep multipath-tools on hosts that use multipathing, such as with iscsi_initiator_multipathd. open-iscsi is kept on
-# hosts with iSCSI targets or discovery records in /etc/iscsi, or iSCSI sessions.
-server_baseline_ubuntu_packages:
-  - python3-debian
-  - ssl-cert
-server_baseline_ubuntu_purged_packages:
+# Purged with server_baseline_minimize on Ubuntu: what Ubuntu's server and cloud
+# images of 24.04 and 26.04 add to a minimal install, apart from what a server
+# needs to boot and run. The metapackages ubuntu-minimal, ubuntu-server and
+# ubuntu-standard go too, after the packages they pulled in are marked as manually
+# installed. Keep multipath-tools on hosts that use multipathing, such as with
+# iscsi_initiator_multipathd. open-iscsi is kept on hosts with iSCSI targets or
+# discovery records in /etc/iscsi, or iSCSI sessions.
+server_baseline_minimize_ubuntu_packages:
   - apport
   - apport-core-dump-handler
   - apport-symptoms
@@ -112,8 +121,9 @@ server_baseline_ubuntu_purged_packages:
   - vim-tiny
   - zerofree
 
-# Packages to purge on virtual machines and containers, which have no hardware to manage.
-server_baseline_vm_purged_packages:
+# Purged with server_baseline_minimize on virtual machines and containers, which
+# have no hardware to manage.
+server_baseline_minimize_vm_packages:
   - fwupd
   - fwupd-signed
   - smartmontools
@@ -122,11 +132,12 @@ server_baseline_vm_purged_packages:
 
 # Install snapd on Ubuntu, Canonical's package manager for snaps. False purges it,
 # and with it every snap on the host.
-server_baseline_snapd: false
+server_baseline_snapd: true
 
 # Install the guest agent of the hypervisor on virtual machines, qemu-guest-agent
-# on KVM and open-vm-tools on VMware, and purge the other one, on physical hosts
-# both. Containers are left alone. False manages neither.
+# on KVM and open-vm-tools on VMware. With server_baseline_minimize, the other one
+# is purged, and on physical hosts both. Containers are left alone. False manages
+# neither.
 server_baseline_guest_agent: true
 
 # On virtual machines with Ubuntu 26.04 or later, replace the generic kernel

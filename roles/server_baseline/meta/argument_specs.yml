@@ -23,6 +23,34 @@ argument_specs:
       server_baseline_purged_packages:
         type: list
         elements: str
+        default: []
+        description:
+          - Packages to purge.
+          - Installing a package, with O(server_baseline_packages), or keeping it, with O(server_baseline_keep_packages), wins over purging it.
+          - Before purging, the role simulates the purge, and fails without purging anything if another package would go with them.
+      server_baseline_keep_packages:
+        type: list
+        elements: str
+        default: []
+        description:
+          - Packages that this role never purges, such as ones that other roles or people install.
+          - Those that are installed are marked as manually installed, as are the ones in O(server_baseline_packages), so that autoremove keeps them.
+      server_baseline_ubuntu_packages:
+        type: list
+        elements: str
+        default: [python3-debian, ssl-cert]
+        description: Packages to install on Ubuntu.
+      server_baseline_minimize:
+        type: bool
+        default: false
+        description:
+          - Bring the host close to a minimal install, by purging O(server_baseline_minimize_packages).
+          - On Ubuntu also O(server_baseline_minimize_ubuntu_packages), and on virtual machines and containers O(server_baseline_minimize_vm_packages).
+          - With O(server_baseline_guest_agent), the guest agent of another hypervisor is purged too, and on physical hosts both.
+          - Off by default, so that the role purges nothing a host might rely on.
+      server_baseline_minimize_packages:
+        type: list
+        elements: str
         default:
           - aptitude
           - aptitude-common
@@ -50,23 +78,8 @@ argument_specs:
           - tree
           - xauth
           - xdg-user-dirs
-        description:
-          - Packages to purge.
-          - Installing a package, with O(server_baseline_packages), or keeping it, with O(server_baseline_keep_packages), wins over purging it.
-          - Before purging, the role simulates the purge, and fails without purging anything if another package would go with them.
-      server_baseline_keep_packages:
-        type: list
-        elements: str
-        default: []
-        description:
-          - Packages that this role never purges, such as ones that other roles or people install.
-          - Those that are installed are marked as manually installed, as are the ones in O(server_baseline_packages), so that autoremove keeps them.
-      server_baseline_ubuntu_packages:
-        type: list
-        elements: str
-        default: [python3-debian, ssl-cert]
-        description: Packages to install on Ubuntu.
-      server_baseline_ubuntu_purged_packages:
+        description: Packages to purge with O(server_baseline_minimize) on every host.
+      server_baseline_minimize_ubuntu_packages:
         type: list
         elements: str
         default:
@@ -137,19 +150,20 @@ argument_specs:
           - vim-tiny
           - zerofree
         description:
-          - Packages to purge on Ubuntu, which bring a server or cloud image install of Ubuntu 24.04 or 26.04 close to a minimal install.
+          - Packages to purge with O(server_baseline_minimize) on Ubuntu.
+          - They bring a server or cloud image install of Ubuntu 24.04 or 26.04 close to a minimal install.
           - The metapackages C(ubuntu-minimal), C(ubuntu-server), C(ubuntu-server-minimal) and C(ubuntu-standard) go too.
           - Before that, the packages they pulled in are marked as manually installed, so that autoremove keeps them.
           - Leave out C(multipath-tools) on hosts that use multipathing, such as with the iscsi_initiator role's C(iscsi_initiator_multipathd).
           - C(open-iscsi) is kept on hosts with iSCSI targets or discovery records in C(/etc/iscsi), or iSCSI sessions.
-      server_baseline_vm_purged_packages:
+      server_baseline_minimize_vm_packages:
         type: list
         elements: str
         default: [fwupd, fwupd-signed, smartmontools, thermald, udisks2]
-        description: Packages to purge on virtual machines and containers, which have no hardware to manage.
+        description: Packages to purge with O(server_baseline_minimize) on virtual machines and containers, which have no hardware to manage.
       server_baseline_snapd:
         type: bool
-        default: false
+        default: true
         description:
           - Install C(snapd) on Ubuntu, Canonical's package manager for snaps.
           - False purges it, and with it every snap on the host.
@@ -157,8 +171,8 @@ argument_specs:
         type: bool
         default: true
         description:
-          - Install the hypervisor's guest agent on virtual machines, C(qemu-guest-agent) on KVM and C(open-vm-tools) on VMware, and purge the other one.
-          - Physical hosts get both purged. Containers are left alone. False manages neither.
+          - Install the hypervisor's guest agent on virtual machines, C(qemu-guest-agent) on KVM and C(open-vm-tools) on VMware.
+          - With O(server_baseline_minimize), the other one is purged, and on physical hosts both. Containers are left alone. False manages neither.
       server_baseline_virtual_kernel:
         type: bool
         default: false
@@ -175,7 +189,7 @@ argument_specs:
         description:
           - Packages to purge with O(server_baseline_virtual_kernel), also on hosts that run C(linux-image-virtual) already.
           - With O(server_baseline_autoremove), apt purges the split firmware packages too.
-          - The tracing tools are in O(server_baseline_ubuntu_purged_packages).
+          - The tracing tools are in O(server_baseline_minimize_ubuntu_packages).
       server_baseline_docs:
         type: bool
         default: false
