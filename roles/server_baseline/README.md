@@ -10,6 +10,8 @@ the roles that give it a purpose:
 - Optionally writes a static, immutable `/etc/resolv.conf`, and stops
   NetworkManager, dhclient and resolvconf from rewriting it, or sets up
   systemd-resolved with the nameservers and links `/etc/resolv.conf` to it.
+- Takes the network configuration from cloud-init where the host has its own
+  netplan file, and gives the interfaces in it the nameservers. See [Netplan](#netplan).
 - Sets sysctl settings, the time zone, the sudo password timeout, vim's mouse,
   `/tmp` as tmpfs on Debian and Ubuntu's motd-news.
 - Sets journald settings, and optionally purges rsyslog. See [Logging](#logging).
@@ -65,6 +67,7 @@ keep motd-news as it is.
 | `server_baseline_resolved` | `{}` | Other systemd-resolved settings, such as `Cache: no-negative` |
 | `server_baseline_resolv_options` | `[edns0, "timeout:2"]` | Options for a static resolv.conf |
 | `server_baseline_resolv_conf_immutable` | `true` | Make a static resolv.conf immutable |
+| `server_baseline_netplan_file` | `/etc/netplan/00-static-ethernet.yaml` | The host's own netplan file. Where it exists, cloud-init's network configuration is taken away, and with systemd-resolved its interfaces get the nameservers. `""` leaves netplan alone. See [Netplan](#netplan) |
 | `server_baseline_sysctl_file` | `90-server-baseline.conf` | Name of the sysctl file in `/etc/sysctl.d` |
 | `server_baseline_sysctl` | No ICMP redirects | Sysctl settings |
 | `server_baseline_journald_storage` | `""` | Where journald keeps the journal: `volatile`, `persistent`, `auto` or `none`. See [Logging](#logging) |
@@ -267,9 +270,11 @@ resolver on 127.0.0.53. That is how Ubuntu comes, and how netplan, cloud-init
 and NetworkManager expect it.
 
 With `server_baseline_nameservers` set, they become the global `DNS`, and the
-search domains with `~.` the global `Domains`. `~.` routes every domain to these
-nameservers, ahead of those that netplan, DHCP or NetworkManager give an
-interface. Without nameservers, systemd-resolved uses those of the network
+search domains with `~.` the global `Domains`. `~.` sends every domain to these
+nameservers, but systemd-resolved still asks those that netplan, DHCP or
+NetworkManager give an interface as well, so stale ones there still get queries.
+The role sets those in the host's own netplan file too; see [Netplan](#netplan).
+Without nameservers, systemd-resolved uses those of the network
 configuration. `server_baseline_resolved` adds other `[Resolve]` settings, such
 as `Cache: no-negative`, which stops it caching names that don't exist, so that
 a new DNS record works at once. Booleans become `yes` and `no`. The file is
@@ -301,6 +306,33 @@ So that the file stays as written, the role:
 
 Containers, which get their resolv.conf and hosts file from their host, are
 skipped.
+
+### Netplan
+
+Where `server_baseline_netplan_file`, by default
+`/etc/netplan/00-static-ethernet.yaml`, exists, the host's network configuration
+is that file, and the role:
+
+- writes `network: {config: disabled}` to
+  `/etc/cloud/cloud.cfg.d/99-disable-network-config.cfg`, where `/etc/cloud/cloud.cfg.d`
+  exists, and deletes `/etc/netplan/50-cloud-init.yaml`. cloud-init can write that
+  file again at boot, even after it was deleted, and netplan merges every file in
+  `/etc/netplan`: an interface could get a DHCP lease beside its static addresses,
+  and nameservers from both files.
+- with `systemd-resolved` and `server_baseline_nameservers`, sets
+  `nameservers.addresses` and `nameservers.search` of every interface in the file
+  that has `nameservers` to the nameservers and the search domains. Interfaces
+  without them are left alone. netplan lists IPv4 addresses before IPv6.
+
+It writes the file with `netplan set`, which checks the values first, but drops
+the file's comments. It then fails if another file in `/etc/netplan` still adds
+nameservers or search domains. When it changed anything, it runs `netplan generate`
+and restarts systemd-networkd, which also drops addresses that only
+cloud-init's file configured.
+
+Hosts without the file, and so a host whose only configuration is cloud-init's, are
+left alone. Set the variable to another file, or to `""` to leave netplan alone
+everywhere.
 
 ## Logging
 

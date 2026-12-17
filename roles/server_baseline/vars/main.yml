@@ -133,6 +133,15 @@ __server_baseline_resolved: >-
                 'Domains': (__server_baseline_dns_search + ['~.']) | join(' ')}
                if server_baseline_nameservers | length > 0 else {}) }}
 
+# What netplan gives an interface's nameservers: IPv4 addresses before IPv6, each
+# in their own order.
+__server_baseline_netplan_nameservers:
+  addresses: "{{ server_baseline_nameservers | reject('search', ':') | list
+                 + server_baseline_nameservers | select('search', ':') | list }}"
+  search: "{{ __server_baseline_dns_search }}"
+# netplan set writes to /etc/netplan/<hint>.yaml.
+__server_baseline_netplan_hint: "{{ server_baseline_netplan_file | basename | regex_replace('\\.yaml$', '') }}"
+
 __server_baseline_coredump_dropin: /etc/systemd/coredump.conf.d/90-server-baseline.conf
 
 # The files Debian's and Ubuntu's rsyslog configurations write, with their rotations.

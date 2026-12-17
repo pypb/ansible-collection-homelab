@@ -272,6 +272,18 @@ argument_specs:
         type: bool
         default: true
         description: Make a static resolv.conf immutable, so that nothing else rewrites it.
+      server_baseline_netplan_file:
+        type: str
+        default: /etc/netplan/00-static-ethernet.yaml
+        description:
+          - The host's own netplan file, a C(.yaml) file in C(/etc/netplan) other than C(50-cloud-init.yaml). Hosts where it
+            doesn't exist are left alone.
+          - Where it exists, the role turns off cloud-init's network configuration in
+            C(/etc/cloud/cloud.cfg.d/99-disable-network-config.cfg) and deletes C(/etc/netplan/50-cloud-init.yaml).
+          - With C(systemd-resolved) and C(server_baseline_nameservers), the interfaces in it that have nameservers get
+            those nameservers and the search domains, and the role fails if another netplan file adds more.
+          - When either changes, it regenerates the netplan configuration and restarts systemd-networkd.
+          - Empty leaves netplan alone on every host.
       server_baseline_sysctl_file:
         type: str
         default: 90-server-baseline.conf

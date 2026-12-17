@@ -113,6 +113,60 @@
         mode: "0644"
       when: inventory_hostname != 'baseline-debian13'
 
+    - name: Install netplan
+      ansible.builtin.apt:
+        name: netplan.io
+        install_recommends: false
+      when: inventory_hostname != 'baseline-debian13'
+
+    - name: Create cloud-init's configuration directory
+      ansible.builtin.file:
+        path: /etc/cloud/cloud.cfg.d
+        state: directory
+        mode: "0755"
+      when: inventory_hostname != 'baseline-debian13'
+
+    # The host's own file, with stale nameservers on an interface and a VLAN, an
+    # interface without any, and cloud-init's file, which adds another. The
+    # interfaces don't exist, so systemd-networkd leaves the container's alone.
+    - name: Write netplan files like a cloned VM
+      ansible.builtin.copy:
+        content: "{{ item['content'] }}"
+        dest: "{{ item['dest'] }}"
+        mode: "0600"
+      loop:
+        - dest: /etc/netplan/00-static-ethernet.yaml
+          content: |
+            # Written by hand.
+            network:
+              version: 2
+              ethernets:
+                molecule0:
+                  addresses: [192.0.2.13/24]
+                  nameservers:
+                    addresses: [192.0.2.10, 2001:db8::10]
+                    search: [old.example]
+                molecule1:
+                  addresses: [198.51.100.13/24]
+              vlans:
+                molecule0.12:
+                  id: 12
+                  link: molecule0
+                  addresses: [203.0.113.13/24]
+                  nameservers:
+                    addresses: [203.0.113.10]
+        - dest: /etc/netplan/50-cloud-init.yaml
+          content: |
+            network:
+              version: 2
+              ethernets:
+                molecule0:
+                  nameservers:
+                    addresses: [192.0.2.99]
+      loop_control:
+        label: "{{ item['dest'] }}"
+      when: inventory_hostname != 'baseline-debian13'
+
     - name: Install a package for the role to purge
       ansible.builtin.apt:
         name: nano
