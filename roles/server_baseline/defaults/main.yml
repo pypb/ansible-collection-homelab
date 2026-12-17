@@ -213,6 +213,12 @@ server_baseline_resolv_options:
 # Make a static resolv.conf immutable, so that nothing else rewrites it.
 server_baseline_resolv_conf_immutable: true
 
+# The host's own netplan file. Where it exists, cloud-init stops writing network
+# configuration and its /etc/netplan/50-cloud-init.yaml is deleted. With
+# systemd-resolved and nameservers, the interfaces in it that have nameservers get
+# server_baseline_nameservers and the search domains. Empty leaves netplan alone.
+server_baseline_netplan_file: /etc/netplan/00-static-ethernet.yaml
+
 # Settings for /etc/sysctl.d/<server_baseline_sysctl_file>.
 server_baseline_sysctl_file: 90-server-baseline.conf
 server_baseline_sysctl:

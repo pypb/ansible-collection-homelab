@@ -29,3 +29,19 @@
     argv: [update-grub]
     removes: /boot/grub/grub.cfg
   changed_when: true
+
+# Before systemd-networkd restarts, so that it reads the new configuration. Hosts
+# without netplan have nothing to generate.
+- name: Generate the netplan configuration for the baseline
+  ansible.builtin.command:
+    argv: [netplan, generate]
+    removes: /usr/sbin/netplan
+  changed_when: true
+
+# It also gives systemd-resolved the interfaces' new nameservers. try-restart
+# leaves a stopped or missing unit alone. Addresses that only a deleted file
+# configured, such as a DHCP lease, go away.
+- name: Restart systemd-networkd for the baseline
+  ansible.builtin.command:
+    argv: [systemctl, try-restart, systemd-networkd.service]
+  changed_when: true

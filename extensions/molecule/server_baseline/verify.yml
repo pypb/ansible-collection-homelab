@@ -239,6 +239,54 @@
             argv: [getent, ahosts, archive.ubuntu.com]
           changed_when: false
 
+    - name: Read the netplan state
+      when: __molecule_ubuntu | bool
+      block:
+        - name: Look for the cloud-init files
+          ansible.builtin.stat:
+            path: "{{ item }}"
+          loop:
+            - /etc/netplan/50-cloud-init.yaml
+            - /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg
+          register: __molecule_cloud_init
+
+        - name: Read the interfaces from netplan
+          ansible.builtin.command:
+            argv: [netplan, get, "{{ item }}"]
+          loop:
+            - ethernets.molecule0.nameservers
+            - vlans.molecule0\.12.nameservers
+            - ethernets.molecule1
+          register: __molecule_netplan
+          changed_when: false
+
+        # The container's resolvers, as in converge, with IPv4 before IPv6.
+        - name: Read the container's resolver settings
+          ansible.builtin.slurp:
+            src: /etc/resolv.conf.molecule
+          register: __molecule_resolv_molecule
+
+        # With a static resolv.conf the interfaces keep theirs, without cloud-init's.
+        - name: Check cloud-init's file is gone, and the nameservers
+          ansible.builtin.assert:
+            that:
+              - not __molecule_cloud_init['results'][0]['stat']['exists']
+              - __molecule_cloud_init['results'][1]['stat']['exists']
+              - __molecule_netplan['results'][2]['stdout'] is not search('nameservers')
+              - __nameservers[0] == (__wanted if __molecule_resolved | bool else __kept[0])
+              - __nameservers[1] == (__wanted if __molecule_resolved | bool else __kept[1])
+          vars:
+            __nameservers: "{{ __molecule_netplan['results'][:2] | map(attribute='stdout') | map('from_yaml') | list }}"
+            __servers: "{{ __molecule_resolv_molecule['content'] | b64decode
+                           | regex_findall('(?m)^nameserver\\s+(\\S+)') }}"
+            __kept:
+              - addresses: [192.0.2.10, "2001:db8::10"]
+                search: [old.example]
+              - addresses: [203.0.113.10]
+            __wanted:
+              addresses: "{{ __servers | reject('search', ':') | list + __servers | select('search', ':') | list }}"
+              search: [example.com]
+
     - name: Read the Ubuntu package sources
       ansible.builtin.slurp:
         src: /etc/apt/sources.list.d/ubuntu.sources

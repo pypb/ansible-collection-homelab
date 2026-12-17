@@ -1,0 +1,135 @@
+---
+- name: Look for the host's own netplan file
+  ansible.builtin.stat:
+    path: "{{ server_baseline_netplan_file }}"
+  register: __server_baseline_netplan_stat
+
+# cloud-init can write 50-cloud-init.yaml again at boot, and netplan merges it with
+# the host's own file: lists such as nameservers add up, and an interface can get a
+# DHCP lease beside its static addresses. Only take cloud-init's file away when the
+# host has its own, so a host never loses its only network configuration.
+- name: Take the network configuration from cloud-init
+  when: __server_baseline_netplan_stat['stat']['isreg'] | default(false)
+  block:
+    # Only where cloud-init is, or was, installed.
+    - name: Look for cloud-init's configuration directory
+      ansible.builtin.stat:
+        path: /etc/cloud/cloud.cfg.d
+      register: __server_baseline_cloud_cfg_d
+
+    - name: Stop cloud-init from writing network configuration
+      ansible.builtin.copy:
+        content: |
+          network: {config: disabled}
+        dest: /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg
+        owner: root
+        group: root
+        mode: "0644"
+      when: __server_baseline_cloud_cfg_d['stat']['isdir'] | default(false)
+
+    - name: Delete cloud-init's netplan file
+      ansible.builtin.file:
+        path: /etc/netplan/50-cloud-init.yaml
+        state: absent
+      notify:
+        - Generate the netplan configuration for the baseline
+        - Restart systemd-networkd for the baseline
+
+# systemd-resolved asks an interface's nameservers as well as the global ones, even
+# with ~., so stale ones there still get queries.
+- name: Give the interfaces the nameservers
+  when:
+    - __server_baseline_netplan_stat['stat']['isreg'] | default(false)
+    - server_baseline_dns_resolver == 'systemd-resolved'
+    - server_baseline_nameservers | length > 0
+  block:
+    - name: Read the host's own netplan file
+      ansible.builtin.slurp:
+        src: "{{ server_baseline_netplan_file }}"
+      register: __server_baseline_netplan_content
+
+    # netplan get and set take <type>.<id>, with dots in the ID escaped, such as
+    # vlans.eth0\.12. Only interfaces that have nameservers in the file.
+    - name: Find the interfaces with nameservers
+      ansible.builtin.set_fact:
+        __server_baseline_netplan_dns_keys: >-
+          {%- set network = ((__server_baseline_netplan_content['content'] | b64decode | from_yaml) or {})['network'] | default({}) -%}
+          {%- set keys = [] -%}
+          {%- for type, interfaces in network.items() if interfaces is mapping -%}
+          {%- for id, interface in interfaces.items() if interface is mapping and 'nameservers' in interface -%}
+          {%- set _ = keys.append(type ~ '.' ~ (id | string | replace('.', '\\.'))) -%}
+          {%- endfor -%}
+          {%- endfor -%}
+          {{ keys }}
+
+    # All of netplan's files merged, the way systemd-networkd gets them.
+    - name: Read the interfaces' nameservers
+      ansible.builtin.command:
+        argv: [netplan, get, "{{ item }}.nameservers"]
+      loop: "{{ __server_baseline_netplan_dns_keys }}"
+      register: __server_baseline_netplan_dns_read
+      changed_when: false
+      check_mode: false
+
+    - name: Work out which nameserver settings differ
+      ansible.builtin.set_fact:
+        __server_baseline_netplan_dns_changes: >-
+          {%- set changes = [] -%}
+          {%- for result in __server_baseline_netplan_dns_read['results'] -%}
+          {%- set current = (result['stdout'] | from_yaml) or {} -%}
+          {%- for field, value in __server_baseline_netplan_nameservers.items() -%}
+          {%- if current[field] | default([]) != value -%}
+          {%- set _ = changes.append({'key': result['item'] ~ '.nameservers.' ~ field, 'value': value}) -%}
+          {%- endif -%}
+          {%- endfor -%}
+          {%- endfor -%}
+          {{ changes }}
+
+    # netplan set adds to a list, so it's emptied first. netplan checks each value
+    # before it writes the file.
+    - name: Empty the nameserver settings that differ
+      ansible.builtin.command:
+        argv: [netplan, set, --origin-hint, "{{ __server_baseline_netplan_hint }}", "{{ item['key'] }}=null"]
+      loop: "{{ __server_baseline_netplan_dns_changes }}"
+      loop_control:
+        label: "{{ item['key'] }}"
+      changed_when: true
+      notify:
+        - Generate the netplan configuration for the baseline
+        - Restart systemd-networkd for the baseline
+
+    - name: Set the nameservers and search domains
+      ansible.builtin.command:
+        argv: [netplan, set, --origin-hint, "{{ __server_baseline_netplan_hint }}", "{{ item['key'] }}={{ item['value'] | to_json }}"]
+      loop: "{{ __server_baseline_netplan_dns_changes | selectattr('value') }}"
+      loop_control:
+        label: "{{ item['key'] }}"
+      changed_when: true
+      notify:
+        - Generate the netplan configuration for the baseline
+        - Restart systemd-networkd for the baseline
+
+    # Another file in /etc/netplan can add nameservers that this one can't take away.
+    - name: Read the interfaces' nameservers again
+      ansible.builtin.command:
+        argv: [netplan, get, "{{ item }}.nameservers"]
+      loop: "{{ __server_baseline_netplan_dns_keys }}"
+      register: __server_baseline_netplan_dns_check
+      changed_when: false
+      when:
+        - __server_baseline_netplan_dns_changes | length > 0
+        - not ansible_check_mode
+
+    - name: Check the interfaces have only the nameservers
+      ansible.builtin.assert:
+        that:
+          - (item['stdout'] | from_yaml)['addresses'] | default([]) == __server_baseline_netplan_nameservers['addresses']
+          - (item['stdout'] | from_yaml)['search'] | default([]) == __server_baseline_netplan_nameservers['search']
+        fail_msg: >-
+          {{ item['item'] }} still has other nameservers or search domains after
+          {{ server_baseline_netplan_file }} was changed. Another file in /etc/netplan
+          adds them.
+        quiet: true
+      loop: "{{ __server_baseline_netplan_dns_check['results'] | default([]) | selectattr('stdout', 'defined') }}"
+      loop_control:
+        label: "{{ item['item'] }}"
