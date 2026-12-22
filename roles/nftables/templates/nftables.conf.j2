@@ -1,9 +1,11 @@
 # {{ ansible_managed }}
 
-# Only this table is replaced. Tables of other tools, such as fail2ban's and
+# Only these tables are replaced. Tables of other tools, such as fail2ban's and
 # Kubernetes', are left alone.
 table inet filter
 delete table inet filter
+table inet nat
+delete table inet nat
 
 table inet filter {
     chain input {
@@ -26,9 +28,35 @@ table inet filter {
 
     chain forward {
         type filter hook forward priority 0;
+{% if nftables_forward_rules | length > 0 %}
+        ct state established,related accept
+        ct state invalid drop
+{%   for rule in nftables_forward_rules %}
+        {{ rule }}
+{%   endfor %}
+        counter drop
+{% endif %}
     }
 
     chain output {
         type filter hook output priority 0;
     }
 }
+{% if __nftables_nat %}
+
+table inet nat {
+    chain prerouting {
+        type nat hook prerouting priority dstnat;
+{%   for rule in nftables_nat_prerouting_rules %}
+        {{ rule }}
+{%   endfor %}
+    }
+
+    chain postrouting {
+        type nat hook postrouting priority srcnat;
+{%   for rule in nftables_nat_postrouting_rules %}
+        {{ rule }}
+{%   endfor %}
+    }
+}
+{% endif %}

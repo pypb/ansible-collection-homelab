@@ -2,12 +2,13 @@
 - name: Validate the settings
   ansible.builtin.assert:
     that:
-      - __nftables_input_rules | reject('string') | length == 0
-      - __nftables_input_rules | select('search', '\n') | length == 0
+      - __nftables_rules | reject('string') | length == 0
+      - __nftables_rules | select('search', '\n') | length == 0
       - nftables_input_log_prefix is not search('[\n"]')
     fail_msg: >-
-      nftables_input_rules and nftables_input_extra_rules must be lists of rules, each on
-      one line. nftables_input_log_prefix must be one line without double quotes.
+      nftables_input_rules, nftables_input_extra_rules, nftables_forward_rules,
+      nftables_nat_prerouting_rules and nftables_nat_postrouting_rules must be lists of
+      rules, each on one line. nftables_input_log_prefix must be one line without double quotes.
     quiet: true
 
 - name: Install nftables

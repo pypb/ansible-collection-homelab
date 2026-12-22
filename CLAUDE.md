@@ -32,7 +32,7 @@ migrated into `roles/`.
   - `chrony`: keeps the clock in sync with chrony, using its drop-in directories
   - `users`: local groups and accounts with their SSH keys, including the account
     Ansible uses, and deletes unwanted accounts
-  - `nftables`: a host firewall with nftables, replacing only its own table
+  - `nftables`: a host firewall with nftables, with optional forward and NAT rules, replacing only its own tables
   - `fail2ban`: bans hosts that fail to log in, banning through nftables
   - `wireguard`: a WireGuard interface with wg-quick, with peers, a mesh of inventory
     hosts and registration as a peer on OPNsense

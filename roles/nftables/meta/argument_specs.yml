@@ -5,8 +5,9 @@ argument_specs:
     description:
       - Writes C(/etc/nftables.conf) with an C(inet filter) table whose input chain drops what its rules don't accept.
       - Checks the file with C(nft --check), loads it, and enables the nftables service.
-      - Only that table is replaced, so tables of other tools, such as fail2ban's and Kubernetes', stay.
-      - Forwarded and outgoing traffic is accepted.
+      - Optionally filters forwarded traffic, and adds an C(inet nat) table with port forwards and masquerading.
+      - Only those two tables are replaced, so tables of other tools, such as fail2ban's and Kubernetes', stay.
+      - Outgoing traffic is accepted, and so is forwarded traffic without forward rules.
     author:
       - pypb
     options:
@@ -27,3 +28,23 @@ argument_specs:
         type: str
         default: ""
         description: Log dropped input packets with this prefix. Not logged when empty.
+      nftables_forward_rules:
+        type: list
+        elements: str
+        default: []
+        description:
+          - Rules for the forward chain, one nft rule per item, such as C(iifname eth0 oifname wg0 udp dport 51820 ct status dnat accept).
+          - Empty forwards everything, as long as IP forwarding is on.
+          - Otherwise packets of established connections are accepted before them, and everything they don't accept is dropped.
+      nftables_nat_prerouting_rules:
+        type: list
+        elements: str
+        default: []
+        description:
+          - Rules for the prerouting chain of the C(inet nat) table, such as C(iifname eth0 udp dport 51820 dnat ip to 192.0.2.10).
+          - The table exists only while this list or O(nftables_nat_postrouting_rules) has rules.
+      nftables_nat_postrouting_rules:
+        type: list
+        elements: str
+        default: []
+        description: Rules for the postrouting chain of the C(inet nat) table, such as C(oifname wg0 ct status dnat masquerade).
