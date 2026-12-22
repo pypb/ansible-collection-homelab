@@ -278,6 +278,17 @@ releases:
     fragments:
     - server_baseline_netplan.yml
     release_date: '2026-12-17'
+  0.26.0:
+    changes:
+      minor_changes:
+      - nftables - ``nftables_forward_rules`` filters forwarded traffic, dropping
+        what the rules don't accept. Without them everything is still forwarded.
+      - nftables - ``nftables_nat_prerouting_rules`` and ``nftables_nat_postrouting_rules``
+        add an ``inet nat`` table, for port forwards and masquerading. The role removes
+        the table when both are empty.
+    fragments:
+    - nftables-forward-nat.yml
+    release_date: '2026-12-22'
   0.3.0:
     changes:
       breaking_changes:

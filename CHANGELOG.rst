@@ -4,6 +4,15 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.26.0
+=======
+
+Minor Changes
+-------------
+
+- nftables - ``nftables_forward_rules`` filters forwarded traffic, dropping what the rules don't accept. Without them everything is still forwarded.
+- nftables - ``nftables_nat_prerouting_rules`` and ``nftables_nat_postrouting_rules`` add an ``inet nat`` table, for port forwards and masquerading. The role removes the table when both are empty.
+
 v0.25.0
 =======
 
