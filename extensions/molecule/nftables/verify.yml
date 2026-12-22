@@ -22,6 +22,25 @@
           - 'log prefix "inet_filter_drop: "'
           - 'counter packets [0-9]+ bytes [0-9]+ drop'
 
+    - name: Check the forward chain and the NAT table
+      ansible.builtin.assert:
+        that:
+          - __molecule_ruleset['stdout'] is search(__forward | join('(.|\n)*'))
+          - __molecule_ruleset['stdout'] is search(__nat | join('(.|\n)*'))
+      vars:
+        __forward:
+          - 'chain forward {'
+          - 'ct state established,related accept'
+          - 'iifname != "wg0" oifname "wg0" ip daddr 192.0.2.10 udp dport 51820 ct status dnat accept'
+          - 'counter packets [0-9]+ bytes [0-9]+ drop'
+          - 'chain output {'
+        __nat:
+          - 'table inet nat {'
+          - 'type nat hook prerouting priority dstnat; policy accept;'
+          - 'iifname != "wg0" udp dport 51820 dnat ip to 192.0.2.10'
+          - 'type nat hook postrouting priority srcnat; policy accept;'
+          - 'oifname "wg0" ip daddr 192.0.2.10 udp dport 51820 ct status dnat masquerade'
+
     - name: Read whether nftables starts at boot
       ansible.builtin.command:
         argv: [systemctl, is-enabled, nftables]
@@ -38,3 +57,25 @@
         that:
           - __molecule_enabled['stdout'] == 'enabled'
           - __molecule_conf['stat']['mode'] == '0600'
+
+    - name: Run the role again without forward and NAT rules
+      ansible.builtin.include_role:
+        name: pypb.homelab.nftables
+      vars:
+        nftables_input_rules:
+          - tcp dport 22 ip saddr { 192.0.2.0/24, 198.51.100.0/24 } ct state new accept
+
+    - name: Load the rules now
+      ansible.builtin.meta: flush_handlers
+
+    - name: Read the rules again
+      ansible.builtin.command:
+        argv: [nft, list, ruleset]
+      register: __molecule_ruleset
+      changed_when: false
+
+    - name: Check the NAT table is gone and everything is forwarded again
+      ansible.builtin.assert:
+        that:
+          - __molecule_ruleset['stdout'] is not search('table inet nat')
+          - __molecule_ruleset['stdout'] is search('chain forward \\{\\s+type filter hook forward priority filter; policy accept;\\s+\\}')

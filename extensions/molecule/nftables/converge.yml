@@ -12,3 +12,10 @@
         nftables_input_extra_rules:
           - tcp dport { 80, 443 } ct state new accept # web
         nftables_input_log_prefix: "inet_filter_drop: "
+        # A port passed on through a tunnel. The interface needn't exist.
+        nftables_forward_rules:
+          - iifname != "wg0" oifname "wg0" ip daddr 192.0.2.10 udp dport 51820 ct status dnat accept
+        nftables_nat_prerouting_rules:
+          - iifname != "wg0" udp dport 51820 dnat ip to 192.0.2.10
+        nftables_nat_postrouting_rules:
+          - oifname "wg0" ip daddr 192.0.2.10 udp dport 51820 ct status dnat masquerade

@@ -3,7 +3,7 @@ galaxy_info:
   role_name: nftables
   namespace: pypb
   author: pypb
-  description: A host firewall with nftables, which drops input that its rules don't accept.
+  description: A host firewall with nftables, which drops input that its rules don't accept, with optional forward and NAT rules.
   license: Apache-2.0
   min_ansible_version: "2.21"
   platforms:

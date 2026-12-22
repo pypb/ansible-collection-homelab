@@ -11,3 +11,16 @@ nftables_input_extra_rules: []
 # Log dropped input packets with this prefix, such as "inet_filter_drop: ".
 # Not logged when empty.
 nftables_input_log_prefix: ""
+
+# Rules for the forward chain, one nft rule per item. Empty forwards
+# everything. Otherwise packets of established connections are accepted
+# before them, and everything else is dropped after them. The host only
+# forwards with IP forwarding on, such as with the wireguard role's
+# wireguard_ip_forward.
+nftables_forward_rules: []
+
+# Rules for the prerouting and postrouting chains of an inet nat table, such
+# as "udp dport 51820 dnat ip to 192.0.2.10" and "oifname wg0 masquerade".
+# The table only exists while one of them has rules.
+nftables_nat_prerouting_rules: []
+nftables_nat_postrouting_rules: []

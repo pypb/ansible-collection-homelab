@@ -1,3 +1,6 @@
 ---
 __nftables_config: /etc/nftables.conf
 __nftables_input_rules: "{{ nftables_input_rules + nftables_input_extra_rules }}"
+__nftables_nat_rules: "{{ nftables_nat_prerouting_rules + nftables_nat_postrouting_rules }}"
+__nftables_nat: "{{ __nftables_nat_rules | length > 0 }}"
+__nftables_rules: "{{ __nftables_input_rules + nftables_forward_rules + __nftables_nat_rules }}"
