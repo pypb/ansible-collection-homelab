@@ -5,7 +5,8 @@ __smtp_client_required_facts:
 
 __smtp_client_packages: >-
   {{ (['msmtp'] if smtp_client_install | bool else [])
-     + (['msmtp-mta'] if smtp_client_install_sendmail | bool else []) }}
+     + (['msmtp-mta'] if smtp_client_install_sendmail | bool else [])
+     + smtp_client_extra_packages }}
 
 # Packages that are installed and provide an MTA, other than the one this role uses.
 __smtp_client_other_mtas: >-

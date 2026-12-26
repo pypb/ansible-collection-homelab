@@ -26,6 +26,7 @@ install msmtp yourself and leave the package variables on or off as you like.
 | `smtp_client_install` | `true` | Install msmtp |
 | `smtp_client_install_sendmail` | `true` | Install the `msmtp-mta` package, which provides `sendmail`. See [Other MTAs](#other-mtas) |
 | `smtp_client_remove_other_mta` | `false` | Let `msmtp-mta` replace other MTAs. See [Other MTAs](#other-mtas) |
+| `smtp_client_extra_packages` | `[]` | More packages to install with msmtp, in the same apt transaction, such as `bsd-mailx` for a `mail` command. See [Other MTAs](#other-mtas) |
 | `smtp_client_configure` | `true` | Template `/etc/msmtprc`, create the files it needs and manage aliases |
 | `smtp_client_relay_host` | None | Relay to send all mail through. Required when `smtp_client_configure` is true |
 | `smtp_client_relay_port` | `25` | Port of the relay |
@@ -88,6 +89,11 @@ role looks for any installed package that provides one. If it finds any:
 - **With `smtp_client_remove_other_mta: true`**, `msmtp-mta` replaces the MTA. Mail
   still queued in the old MTA isn't sent, and its configuration files stay on disk.
   Packages that only need some MTA, such as `bsd-mailx`, stay installed.
+
+Packages in `smtp_client_extra_packages` are installed together with `msmtp-mta`,
+so one that needs an MTA, such as `bsd-mailx`, gets msmtp-mta rather than the
+distribution's default MTA. On a host left alone because of another MTA they aren't
+installed either.
 
 With `smtp_client_install_sendmail: false` there is no conflict, so the role doesn't
 look for other MTAs and never removes them. msmtp is then set up alongside them, and

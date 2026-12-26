@@ -9,6 +9,12 @@ smtp_client_install_sendmail: true
 # is false and one is, the role reports it and does nothing else on that host.
 smtp_client_remove_other_mta: false
 
+# More packages to install with msmtp, in the same apt transaction, such as
+# bsd-mailx for a mail command. Packages that need an MTA get msmtp-mta, so apt
+# doesn't pull in another one. Not installed where msmtp isn't set up because of
+# another MTA.
+smtp_client_extra_packages: []
+
 # Template /etc/msmtprc and manage /etc/aliases. Requires smtp_client_relay_host.
 smtp_client_configure: true
 
