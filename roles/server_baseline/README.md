@@ -391,14 +391,16 @@ These settings close off a few easy ways in, and none of them is on by default.
 ## Keyboard
 
 With `server_baseline_keyboard_layout: se`, the role installs
-keyboard-configuration and sets `XKBLAYOUT` and `XKBVARIANT` in
+keyboard-configuration and console-setup, and sets `XKBLAYOUT` and `XKBVARIANT` in
 `/etc/default/keyboard`, leaving its other settings alone. That file is where
 Debian and Ubuntu keep the console keymap: keyboard-configuration keeps it
 across upgrades, and setupcon and `localectl` read it. The role then restarts
-`keyboard-setup.service` to load the keymap on the consoles right away.
+`keyboard-setup.service`, from console-setup, to load the keymap on the consoles
+right away. Ubuntu's minimal install has console-setup already; Debian's cloud
+images don't.
 
-LXC containers are skipped. Other containers get the file, but have no console to
-load it into.
+LXC containers are skipped. Other containers get the file, but not console-setup,
+since they have no console to load it into.
 
 ## Consoles and boot menu
 

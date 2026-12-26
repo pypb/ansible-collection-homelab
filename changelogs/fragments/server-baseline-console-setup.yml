@@ -1,0 +1,7 @@
+---
+bugfixes:
+  - >-
+    server_baseline - install console-setup with ``server_baseline_keyboard_layout``
+    on hosts that aren't containers. It provides ``keyboard-setup.service``, which
+    the role restarts to load the keymap. Debian's cloud images don't have it, so the
+    handler failed there.
