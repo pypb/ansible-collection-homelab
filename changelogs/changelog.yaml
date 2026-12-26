@@ -299,6 +299,31 @@ releases:
     fragments:
     - server-baseline-purge-bsd-mailx.yml
     release_date: '2026-12-26'
+  0.27.0:
+    changes:
+      bugfixes:
+      - server_baseline - install console-setup with ``server_baseline_keyboard_layout``
+        on hosts that aren't containers. It provides ``keyboard-setup.service``, which
+        the role restarts to load the keymap. Debian's cloud images don't have it,
+        so the handler failed there.
+      - server_baseline - no longer purge ``bsd-mailx`` with ``server_baseline_minimize``
+        on Debian, as 0.26.1 did. It goes with exim4 through ``server_baseline_purge_dependents``
+        instead, and stays on a host where another MTA is installed, so a role that
+        installs it with that MTA doesn't fight the purge on every run.
+      minor_changes:
+      - server_baseline - add ``server_baseline_purge_dependents``, packages that
+        may go with a purge because they depend on a package it removes, without being
+        purged on their own. It holds ``bsd-mailx`` by default.
+      - smtp_client - add ``smtp_client_extra_packages``, more packages to install
+        in the same apt transaction as msmtp, such as ``bsd-mailx`` for a ``mail``
+        command. Packages that need an MTA get msmtp-mta rather than the distribution's
+        default MTA, so a host that minimizes with ``server_baseline`` can have its
+        MTA purged first and a mail command installed afterwards.
+    fragments:
+    - server-baseline-console-setup.yml
+    - server-baseline-purge-dependents.yml
+    - smtp-client-extra-packages.yml
+    release_date: '2026-12-26'
   0.3.0:
     changes:
       breaking_changes:
