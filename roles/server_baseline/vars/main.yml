@@ -81,6 +81,7 @@ __server_baseline_install: >-
      + (server_baseline_ubuntu_packages if __server_baseline_ubuntu | bool else [])
      + (['sudo'] if server_baseline_sudo_timestamp_timeout is not none else [])
      + (['keyboard-configuration'] if __server_baseline_keyboard | bool else [])
+     + (['console-setup'] if __server_baseline_keyboard | bool and not __server_baseline_container | bool else [])
      + (server_baseline_docs_packages if server_baseline_docs | bool else [])
      + ([__server_baseline_guest_agent] if __server_baseline_guest_agent | length > 0 else [])
      + (['snapd'] if server_baseline_snapd | bool and __server_baseline_ubuntu | bool else []) }}
