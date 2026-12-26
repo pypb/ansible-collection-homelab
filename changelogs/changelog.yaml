@@ -289,6 +289,16 @@ releases:
     fragments:
     - nftables-forward-nat.yml
     release_date: '2026-12-22'
+  0.26.1:
+    changes:
+      bugfixes:
+      - server_baseline - purge bsd-mailx with ``server_baseline_minimize`` on Debian.
+        Debian's standard system utilities install it with exim4, and it depends on
+        an MTA, so purging exim4 would remove it as well, and the role stopped before
+        purging anything.
+    fragments:
+    - server-baseline-purge-bsd-mailx.yml
+    release_date: '2026-12-26'
   0.3.0:
     changes:
       breaking_changes:
