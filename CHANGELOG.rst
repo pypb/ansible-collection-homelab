@@ -4,6 +4,14 @@ pypb.homelab Release Notes
 
 .. contents:: Topics
 
+v0.26.1
+=======
+
+Bugfixes
+--------
+
+- server_baseline - purge bsd-mailx with ``server_baseline_minimize`` on Debian. Debian's standard system utilities install it with exim4, and it depends on an MTA, so purging exim4 would remove it as well, and the role stopped before purging anything.
+
 v0.26.0
 =======
 
