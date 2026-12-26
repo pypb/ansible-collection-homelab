@@ -13,6 +13,7 @@
         smtp_client_relay_port: 1025
         smtp_client_tls: false
         smtp_client_starttls: false
+        smtp_client_extra_packages: [bsd-mailx]
         smtp_client_aliases:
           root: aliased@example.com
           retired: retired@example.com

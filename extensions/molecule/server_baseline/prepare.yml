@@ -178,8 +178,8 @@
         name: [ed, time, trace-cmd]
       when: inventory_hostname != 'baseline-debian13'
 
-    # bsd-mailx pulls in exim4-daemon-light, Debian's default MTA. Both are purged
-    # with server_baseline_minimize.
+    # bsd-mailx pulls in exim4-daemon-light, Debian's default MTA. Minimize purges
+    # exim4, and bsd-mailx, in server_baseline_purge_dependents, goes with it.
     - name: Install Debian's standard mail packages for the role to purge
       ansible.builtin.apt:
         name: bsd-mailx

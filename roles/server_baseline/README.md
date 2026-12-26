@@ -43,11 +43,12 @@ keep motd-news as it is.
 | `server_baseline_packages` | `[]` | Packages to install. They're never purged, and they're marked as manually installed |
 | `server_baseline_purged_packages` | `[]` | Packages to purge. See [Packages](#packages) |
 | `server_baseline_keep_packages` | `[]` | Packages never to purge, marked as manually installed so that autoremove keeps them. See [Packages](#packages) |
+| `server_baseline_purge_dependents` | `[bsd-mailx]` | Packages that may go with a purge, because they depend on a package it removes, but aren't purged on their own. See [Safe purging](#safe-purging) |
 | `server_baseline_ubuntu_packages` | `[python3-debian, ssl-cert]` | Packages to install on Ubuntu |
 | `server_baseline_minimize` | `false` | Bring the host close to a minimal install, by purging the three lists below. See [Minimize](#minimize) |
 | `server_baseline_minimize_packages` | aptitude, at, exim4, logwatch, nano, ruby, tree, X11 and FTP clients and other packages | Packages to purge with `server_baseline_minimize` on Debian and Ubuntu |
 | `server_baseline_minimize_ubuntu_packages` | What the server and cloud images add to a minimal install: apport, Landscape, LXD stubs, multipath-tools, Ubuntu Pro, the tracing tools, the metapackages and other packages | Packages to purge with `server_baseline_minimize` on Ubuntu. Leave out multipath-tools on hosts that use multipathing |
-| `server_baseline_minimize_debian_packages` | `[bsd-mailx, raspinfo, reportbug, rpi-update]` | Packages to purge with `server_baseline_minimize` on Debian, including Raspberry Pi OS |
+| `server_baseline_minimize_debian_packages` | `[raspinfo, reportbug, rpi-update]` | Packages to purge with `server_baseline_minimize` on Debian, including Raspberry Pi OS |
 | `server_baseline_minimize_vm_packages` | fwupd, smartmontools, thermald, udisks2 | Packages to purge with `server_baseline_minimize` on virtual machines and containers |
 | `server_baseline_ubuntu_minimal` | `true` | Install `ubuntu-minimal` on Ubuntu, without recommends. Its dependencies are never purged |
 | `server_baseline_ubuntu_pro` | `false` | Let the Ubuntu Pro client run in the background. `false` turns it off on hosts not attached to Pro. See [Ubuntu Pro client](#ubuntu-pro-client) |
@@ -222,8 +223,15 @@ Only installed packages are purged. The role first simulates the
 purge with `apt-get --simulate`, and fails without purging anything if any other
 package would go with them, apart from the `linux-firmware-*` packages and the
 kernels' tools, such as `linux-tools-*` and `linux-raspi-tools-*`, that depend on
-them. Add those packages to `server_baseline_keep_packages`
-to keep them.
+them, and `server_baseline_purge_dependents`. Add those packages to
+`server_baseline_keep_packages` to keep them.
+
+`server_baseline_purge_dependents` holds `bsd-mailx` by default. Debian's standard
+system utilities install it with exim4, and it needs an MTA, so it goes when
+minimize purges exim4. On a host where another MTA, such as `msmtp-mta`, is
+installed, it stays. To have a `mail` command on a minimized host, install it with
+the MTA afterwards, such as with `smtp_client_extra_packages` of the smtp_client
+role.
 
 ## Virtual kernel
 

@@ -26,6 +26,15 @@ argument_specs:
           - Let msmtp-mta replace other MTAs, such as Postfix, if any are installed.
           - If this is false and one is, the role reports it and does nothing else on that host.
           - Has no effect when C(smtp_client_install_sendmail) is false, since msmtp alone doesn't conflict with other MTAs.
+      smtp_client_extra_packages:
+        type: list
+        elements: str
+        default: []
+        description:
+          - More packages to install with msmtp, in the same apt transaction, such as C(bsd-mailx) for a C(mail) command.
+          - Packages that need an MTA get msmtp-mta, so apt doesn't pull in another one.
+          - Without C(smtp_client_install_sendmail), apt picks the distribution's default MTA for them.
+          - Not installed on a host where msmtp isn't set up because of another MTA.
       smtp_client_configure:
         type: bool
         default: true

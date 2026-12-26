@@ -15,6 +15,21 @@
           - __molecule_msmtprc['stat']['pw_name'] == 'root'
           - __molecule_msmtprc['stat']['gr_name'] == 'msmtp'
 
+    - name: Read the states of the mail packages
+      ansible.builtin.command:
+        argv: [dpkg-query, --show, "--showformat=${Package} ${Status}\n", bsd-mailx, exim4-daemon-light, postfix]
+      register: __molecule_mail_packages
+      changed_when: false
+      failed_when: false
+
+    # bsd-mailx needs an MTA, and gets msmtp-mta rather than the default one.
+    - name: Check the extra package was installed without another MTA
+      ansible.builtin.assert:
+        that:
+          - "'bsd-mailx install ok installed' in __molecule_mail_packages['stdout_lines']"
+          - "'exim4-daemon-light install ok installed' not in __molecule_mail_packages['stdout_lines']"
+          - "'postfix install ok installed' not in __molecule_mail_packages['stdout_lines']"
+
     - name: Read the mail name
       ansible.builtin.slurp:
         src: /etc/mailname

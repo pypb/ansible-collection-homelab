@@ -8,6 +8,14 @@ server_baseline_purged_packages: []
 # that autoremove keeps them too. For packages that other roles or people install.
 server_baseline_keep_packages: []
 
+# Packages that may go with a purge, because they depend on a package it removes,
+# but that aren't purged on their own. bsd-mailx comes with exim4 in Debian's
+# standard system utilities and needs an MTA: it goes with exim4, but stays on a
+# host where another MTA, such as msmtp-mta, is installed. Packages to keep or
+# install still stop the purge.
+server_baseline_purge_dependents:
+  - bsd-mailx
+
 # Packages to install on Ubuntu only.
 server_baseline_ubuntu_packages:
   - python3-debian
@@ -116,10 +124,7 @@ server_baseline_minimize_ubuntu_packages:
   - zerofree
 
 # Purged with server_baseline_minimize on Debian, including Raspberry Pi OS.
-# bsd-mailx comes with exim4 in Debian's standard system utilities, and needs an
-# MTA, so purging exim4 takes it along.
 server_baseline_minimize_debian_packages:
-  - bsd-mailx
   - raspinfo
   - reportbug
   - rpi-update

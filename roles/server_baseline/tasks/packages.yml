@@ -129,7 +129,8 @@
         __server_baseline_unexpected: >-
           {{ __server_baseline_removed
              | difference(__server_baseline_purge_installed)
-             | reject('match', __server_baseline_purge_dependents) | list }}
+             | reject('match', __server_baseline_purge_dependents)
+             | difference(server_baseline_purge_dependents | difference(__server_baseline_keep)) | list }}
       ansible.builtin.assert:
         that: __server_baseline_unexpected | length == 0
         fail_msg: >-
