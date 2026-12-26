@@ -30,6 +30,8 @@
           - "'man-db' not in ansible_facts['packages']"
           - "'ed' in ansible_facts['packages'] or not __molecule_ubuntu | bool"
           - "'time' not in ansible_facts['packages']"
+          - "'bsd-mailx' not in ansible_facts['packages']"
+          - "'exim4-daemon-light' not in ansible_facts['packages']"
           - "'trace-cmd' not in ansible_facts['packages']"
           - "'libtracefs1' not in ansible_facts['packages']"
           # Containers aren't virtual machines, so they get no guest agent.

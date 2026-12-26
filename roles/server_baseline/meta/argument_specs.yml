@@ -154,7 +154,7 @@ argument_specs:
       server_baseline_minimize_debian_packages:
         type: list
         elements: str
-        default: [raspinfo, reportbug, rpi-update]
+        default: [bsd-mailx, raspinfo, reportbug, rpi-update]
         description: Packages to purge with O(server_baseline_minimize) on Debian, including Raspberry Pi OS.
       server_baseline_minimize_vm_packages:
         type: list
