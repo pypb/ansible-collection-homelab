@@ -47,7 +47,7 @@ keep motd-news as it is.
 | `server_baseline_minimize` | `false` | Bring the host close to a minimal install, by purging the three lists below. See [Minimize](#minimize) |
 | `server_baseline_minimize_packages` | aptitude, at, exim4, logwatch, nano, ruby, tree, X11 and FTP clients and other packages | Packages to purge with `server_baseline_minimize` on Debian and Ubuntu |
 | `server_baseline_minimize_ubuntu_packages` | What the server and cloud images add to a minimal install: apport, Landscape, LXD stubs, multipath-tools, Ubuntu Pro, the tracing tools, the metapackages and other packages | Packages to purge with `server_baseline_minimize` on Ubuntu. Leave out multipath-tools on hosts that use multipathing |
-| `server_baseline_minimize_debian_packages` | `[raspinfo, reportbug, rpi-update]` | Packages to purge with `server_baseline_minimize` on Debian, including Raspberry Pi OS |
+| `server_baseline_minimize_debian_packages` | `[bsd-mailx, raspinfo, reportbug, rpi-update]` | Packages to purge with `server_baseline_minimize` on Debian, including Raspberry Pi OS |
 | `server_baseline_minimize_vm_packages` | fwupd, smartmontools, thermald, udisks2 | Packages to purge with `server_baseline_minimize` on virtual machines and containers |
 | `server_baseline_ubuntu_minimal` | `true` | Install `ubuntu-minimal` on Ubuntu, without recommends. Its dependencies are never purged |
 | `server_baseline_ubuntu_pro` | `false` | Let the Ubuntu Pro client run in the background. `false` turns it off on hosts not attached to Pro. See [Ubuntu Pro client](#ubuntu-pro-client) |

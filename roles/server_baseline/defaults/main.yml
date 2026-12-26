@@ -116,7 +116,10 @@ server_baseline_minimize_ubuntu_packages:
   - zerofree
 
 # Purged with server_baseline_minimize on Debian, including Raspberry Pi OS.
+# bsd-mailx comes with exim4 in Debian's standard system utilities, and needs an
+# MTA, so purging exim4 takes it along.
 server_baseline_minimize_debian_packages:
+  - bsd-mailx
   - raspinfo
   - reportbug
   - rpi-update
