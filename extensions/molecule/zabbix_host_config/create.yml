@@ -3,7 +3,7 @@
   hosts: molecule-host
   gather_facts: false
   vars:
-    __molecule_zabbix_version: alpine-7.0-latest
+    __molecule_zabbix_version: alpine-8.0-latest
     __molecule_db_env:
       POSTGRES_USER: zabbix
       POSTGRES_PASSWORD: zabbix

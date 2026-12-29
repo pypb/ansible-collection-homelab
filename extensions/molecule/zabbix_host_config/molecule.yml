@@ -1,5 +1,5 @@
 ---
-# A Zabbix 7.0 server, its web frontend and PostgreSQL in containers. The role
+# A Zabbix 8.0 server, its web frontend and PostgreSQL in containers. The role
 # runs against the API, so the targets are only names in the inventory.
 platforms:
   - name: web1.example.test
